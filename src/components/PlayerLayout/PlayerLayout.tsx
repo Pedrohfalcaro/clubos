@@ -8,6 +8,7 @@ import {
   markPlayerSectionSeen,
 } from '../../utils/playerTutorials';
 import styles from '../Layout/Layout.module.css';
+import Icon, { type IconName } from '../Icon/Icon';
 
 interface NavLinkItem {
   to: string;
@@ -17,7 +18,7 @@ interface NavLinkItem {
 interface NavGroup {
   id: string;
   label: string;
-  icon: string;
+  icon: IconName;
   items: NavLinkItem[];
 }
 
@@ -25,7 +26,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'time',
     label: 'Time',
-    icon: '👥',
+    icon: 'users',
     items: [
       { to: '/player/team/goals', label: 'Metas' },
       { to: '/player/team/squad', label: 'Elenco' },
@@ -35,7 +36,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'carreira',
     label: 'Carreira',
-    icon: '⚽',
+    icon: 'goal',
     items: [
       { to: '/player/profile', label: 'Perfil' },
       { to: '/player/evolution', label: 'Evolução' },
@@ -47,7 +48,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'jogos',
     label: 'Jogos',
-    icon: '◉',
+    icon: 'calendar',
     items: [
       { to: '/player/matches', label: 'Registro de partida' },
       { to: '/player/calendar', label: 'Calendário' },
@@ -57,7 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'social',
     label: 'Social',
-    icon: '💬',
+    icon: 'chat',
     items: [
       { to: '/player/social', label: 'Manchetes e redes' },
       { to: '/player/press', label: 'Coletivas' },
@@ -144,7 +145,7 @@ export default function PlayerLayout() {
                 className={`${styles.navGroupBtn} ${hasActive ? styles.navGroupActive : ''}`}
                 onClick={() => toggleGroup(group.id)}
               >
-                <span className={styles.navIcon}>{group.icon}</span>
+                <span className={styles.navIcon}><Icon name={group.icon} /></span>
                 <span className={styles.navGroupLabel}>{group.label}</span>
                 <span className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}>›</span>
               </button>
@@ -189,7 +190,7 @@ export default function PlayerLayout() {
           onClick={() => setMenuOpen(true)}
           aria-label="Abrir menu"
         >
-          ☰
+          <Icon name="menu" size={22} />
         </button>
         <span className={styles.mobileTitle}>{player?.name ?? 'ClubOS'}</span>
       </header>

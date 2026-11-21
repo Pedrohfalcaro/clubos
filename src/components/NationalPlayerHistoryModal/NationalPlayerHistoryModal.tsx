@@ -5,6 +5,7 @@ import { getHomeAway } from '../../utils/matchStats';
 import { ratingColor } from '../../utils/matchEvents';
 // Reaproveita o CSS do histórico de partidas do elenco — mesmo visual.
 import styles from '../PlayerHistoryModal/PlayerHistoryModal.module.css';
+import Icon from '../Icon/Icon';
 
 interface NationalPlayerHistoryModalProps {
   nationalPlayerId: string;
@@ -95,16 +96,16 @@ export default function NationalPlayerHistoryModal({
                       </span>
                     ) : (
                       <>
-                        {entry.goals > 0 && <span className={styles.prodIcon}>⚽ {entry.goals}</span>}
-                        {entry.assists > 0 && <span className={styles.prodIcon}>👟 {entry.assists}</span>}
+                        {entry.goals > 0 && <span className={styles.prodIcon} title="Gol"><Icon name="goal" /> {entry.goals}</span>}
+                        {entry.assists > 0 && <span className={styles.prodIcon} title="Assistência"><Icon name="assist" /> {entry.assists}</span>}
                         {entry.yellowCard && (
                           <span className={styles.prodIcon} title="Cartão amarelo">
-                            🟨
+                            <Icon name="yellow_card" />
                           </span>
                         )}
                         {entry.redCard && (
                           <span className={styles.prodIcon} title="Cartão vermelho">
-                            🟥
+                            <Icon name="red_card" />
                           </span>
                         )}
                       </>

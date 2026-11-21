@@ -262,6 +262,8 @@ export interface PlayerMatchHistoryEntry {
   played: boolean;
   rating: number | null;
   goals: number;
+  /** Dos `goals`, quantos foram de pênalti (exibidos com ícone próprio). */
+  penaltyGoals: number;
   assists: number;
   yellowCards: number;
   redCards: number;
@@ -309,6 +311,9 @@ export function getPlayerMatchHistory(
         played,
         rating: played ? (ratingEntry?.rating ?? null) : null,
         goals: played ? goals : 0,
+        penaltyGoals: played
+          ? match.goals.filter(g => g.playerId === playerId && !g.isOwnGoal && g.isPenalty).length
+          : 0,
         assists: played ? assists : 0,
         yellowCards: played
           ? match.cards.filter(c => c.playerId === playerId && c.type === 'yellow').length

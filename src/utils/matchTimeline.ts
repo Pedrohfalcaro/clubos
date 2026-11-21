@@ -10,6 +10,7 @@ import type {
   SubstitutionEvent,
   TeamInjuryEntry,
 } from '../types/Match';
+import type { IconName } from '../components/Icon/Icon';
 import { formatMinute, minuteSortValue } from './matchEvents';
 
 export type TimelinePitchSide = 'home' | 'away';
@@ -36,7 +37,7 @@ export interface MatchTimelineEvent {
   id: string;
   minute: MatchMinute;
   pitchSide: TimelinePitchSide;
-  icon: string;
+  icon: IconName;
   title: string;
   assist?: string;
 }
@@ -64,7 +65,7 @@ export function buildMatchTimeline(
         id: `og-${i}`,
         minute,
         pitchSide: ourPitchSide,
-        icon: '🔴⚽',
+        icon: 'own_goal',
         title: `${g.opponentScorerName?.trim() || 'Gol contra'} (contra)`,
       });
     } else {
@@ -72,7 +73,7 @@ export function buildMatchTimeline(
         id: `g-${i}`,
         minute,
         pitchSide: ourPitchSide,
-        icon: g.isPenalty ? '🎯' : '⚽',
+        icon: g.isPenalty ? 'penalty' : 'goal',
         title: g.isPenalty ? `${g.playerName || '—'} (P)` : (g.playerName || '—'),
         assist: g.assistPlayerName?.trim() || undefined,
       });
@@ -86,7 +87,7 @@ export function buildMatchTimeline(
         id: `opp-${i}`,
         minute: g.minute,
         pitchSide: theirPitchSide,
-        icon: '⚽',
+        icon: 'goal',
         title: g.scorerName || '—',
         assist: g.assistName?.trim() || undefined,
       });
@@ -100,7 +101,7 @@ export function buildMatchTimeline(
           id: `opp-${i}`,
           minute: { base: 0 },
           pitchSide: theirPitchSide,
-          icon: '⚽',
+          icon: 'goal',
           title: name,
         });
       });
@@ -114,7 +115,7 @@ export function buildMatchTimeline(
       id: `c-${i}`,
       minute: toMinute(c.minute, c.stoppage),
       pitchSide: ourPitchSide,
-      icon: c.type === 'yellow' ? '🟨' : '🟥',
+      icon: c.type === 'yellow' ? 'yellow_card' : 'red_card',
       title: c.playerName,
     });
   }
@@ -125,7 +126,7 @@ export function buildMatchTimeline(
       id: `opp-c-${i}`,
       minute: c.minute,
       pitchSide: theirPitchSide,
-      icon: c.type === 'yellow' ? '🟨' : '🟥',
+      icon: c.type === 'yellow' ? 'yellow_card' : 'red_card',
       title: c.playerName || '—',
     });
   }
@@ -136,7 +137,7 @@ export function buildMatchTimeline(
       id: `opp-s-${i}`,
       minute: s.minute,
       pitchSide: theirPitchSide,
-      icon: '⇅',
+      icon: 'sub',
       title: `${s.playerIn || '—'} ← ${s.playerOut || '—'}`,
     });
   }
@@ -147,7 +148,7 @@ export function buildMatchTimeline(
         id: s.id,
         minute: s.minute,
         pitchSide: ourPitchSide,
-        icon: '⇅',
+        icon: 'sub',
         title: `${s.playerInName} ← ${s.playerOutName}`,
       });
     } else {
@@ -155,7 +156,7 @@ export function buildMatchTimeline(
         id: s.id,
         minute: s.minute,
         pitchSide: theirPitchSide,
-        icon: '⇅',
+        icon: 'sub',
         title: `${s.opponentPlayerIn ?? s.playerInName} ← ${s.opponentPlayerOut ?? s.playerOutName}`,
       });
     }
@@ -166,7 +167,7 @@ export function buildMatchTimeline(
       id: inj.id,
       minute: inj.minute,
       pitchSide: ourPitchSide,
-      icon: '✚',
+      icon: 'injury',
       title: inj.note ? `${inj.playerName} · ${inj.note}` : inj.playerName,
     });
   }

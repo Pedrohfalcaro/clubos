@@ -45,6 +45,7 @@ import {
 import { RECORD_METRIC_LABELS } from '../../types/Records';
 import styles from './Dashboard.module.css';
 import pulseStyles from '../PulseMatch/PulseMatch.module.css';
+import Icon from '../../components/Icon/Icon';
 
 function resultLabel(result: string | null): { text: string; className: string } {
   if (result === 'win') return { text: 'V', className: styles.resWin };
@@ -522,7 +523,7 @@ export default function Dashboard() {
           className={`${styles.quickBtn} ${styles.quickBtnPrimary}`}
           onClick={handleAdvanceDay}
         >
-          <span className={styles.quickIcon}>▶</span>
+          <span className={styles.quickIcon}><Icon name="play" /></span>
           Avançar Dia
         </button>
         <button type="button" className={styles.quickBtn} onClick={() => navigate('/financas')}>
@@ -1143,7 +1144,7 @@ export default function Dashboard() {
               {liveLifeGaps.map(gap => (
                 <li key={gap.id} className={`${styles.gapItem} ${gap.ok ? styles.gapOk : styles.gapPending}`}>
                   <div className={styles.gapText}>
-                    <strong>{gap.ok ? '✓' : '!'} {gap.title}</strong>
+                    <strong><Icon name={gap.ok ? 'check' : 'alert'} /> {gap.title}</strong>
                     <span>{gap.detail}</span>
                   </div>
                   {!gap.ok && (
@@ -1422,7 +1423,7 @@ export default function Dashboard() {
         !debtPaymentsDue && (
           <div className={styles.overlay}>
             <div className={styles.modal} role="dialog" aria-labelledby="fifa-window-title">
-              <p id="fifa-window-title" className={styles.modalTitle}>🌐 Data FIFA</p>
+              <p id="fifa-window-title" className={styles.modalTitle}><Icon name="globe" /> Data FIFA</p>
               <p className={styles.modalBody}>
                 {`"${pendingFifaWindow.label}" começa hoje. Seus convocados se apresentam à Seleção
                 — o calendário do clube fica pausado até o fim da janela.`}
@@ -1465,7 +1466,7 @@ export default function Dashboard() {
             <div className={styles.overlay}>
               <div className={styles.modal} role="dialog" aria-labelledby="record-alert-title">
                 <p id="record-alert-title" className={styles.modalTitle}>
-                  🏆 Recorde do clube
+                  <Icon name="trophy" /> Recorde do clube
                 </p>
                 <p className={styles.modalBody}>
                   {alert.isTop

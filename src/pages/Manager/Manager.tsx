@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
 import styles from './Manager.module.css';
+import Icon from '../../components/Icon/Icon';
 
 export default function ManagerPage() {
   const { state, updateManager } = useGame();
@@ -119,7 +120,7 @@ export default function ManagerPage() {
             {awards.map(a => (
               <li key={a.id} className={styles.awardItem}>
                 <span className={styles.awardIcon} aria-hidden>
-                  ★
+                  <Icon name="star" />
                 </span>
                 <div>
                   <strong>{a.title}</strong>

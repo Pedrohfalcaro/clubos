@@ -3,6 +3,7 @@ import type { TrainingPlayerStats, TrainingSession, TrainingTeamKey } from '../.
 import KitPreview from '../../components/KitEditor/KitPreview';
 import { createSolidKit } from '../../types/Kit';
 import styles from './TrainingPit.module.css';
+import Icon from '../../components/Icon/Icon';
 
 const TEAM_KEYS: TrainingTeamKey[] = ['a', 'b'];
 
@@ -86,7 +87,7 @@ export default function SummaryModal({
                       <span>
                         {sub ? '↑ ' : ''}
                         {nameOf(playerId)}
-                        {session.mvpId === playerId ? ' ★' : ''}
+                        {session.mvpId === playerId && <> <Icon name="star" /></>}
                         {stats ? statsLabel(stats) : ''}
                         {injuryOf(session, playerId)}
                       </span>

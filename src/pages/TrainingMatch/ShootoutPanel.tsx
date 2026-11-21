@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ShootoutResult } from '../../training/engine';
 import base from './TrainingMatch.module.css';
 import styles from './ShootoutPanel.module.css';
+import Icon from '../../components/Icon/Icon';
 
 interface Props {
   result: ShootoutResult;
@@ -46,7 +47,7 @@ export default function ShootoutPanel({ result, nameA, nameB, nameOf, onDone }: 
                 .filter(k => k.team === team)
                 .map((k, i) => (
                   <li key={i} className={k.scored ? styles.goal : styles.miss}>
-                    <span className={styles.mark}>{k.scored ? '⚽' : '✕'}</span>
+                    <span className={styles.mark}><Icon name={k.scored ? 'goal' : 'close'} /></span>
                     <span className={styles.who}>{nameOf(k.playerId)}</span>
                     <em>{k.rating.toFixed(1)}</em>
                   </li>

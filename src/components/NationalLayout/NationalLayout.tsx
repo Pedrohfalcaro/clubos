@@ -4,6 +4,7 @@ import { useGame } from '../../context/GameContext';
 import ClubCrest from '../ClubCrest/ClubCrest';
 import { clubThemeVars, DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../../utils/clubColors';
 import styles from '../Layout/Layout.module.css';
+import Icon, { type IconName } from '../Icon/Icon';
 
 interface NavLinkItem {
   to: string;
@@ -13,7 +14,7 @@ interface NavLinkItem {
 interface NavGroup {
   id: string;
   label: string;
-  icon: string;
+  icon: IconName;
   items: NavLinkItem[];
 }
 
@@ -21,7 +22,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'selecao',
     label: 'Seleção',
-    icon: '🌐',
+    icon: 'globe',
     items: [
       { to: '/national/windows', label: 'Datas FIFA' },
       { to: '/national/players', label: 'Base de Jogadores' },
@@ -126,7 +127,7 @@ export default function NationalLayout() {
                 className={`${styles.navGroupBtn} ${hasActive ? styles.navGroupActive : ''}`}
                 onClick={() => toggleGroup(group.id)}
               >
-                <span className={styles.navIcon}>{group.icon}</span>
+                <span className={styles.navIcon}><Icon name={group.icon} /></span>
                 <span className={styles.navGroupLabel}>{group.label}</span>
                 <span className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}>›</span>
               </button>
@@ -168,7 +169,7 @@ export default function NationalLayout() {
           onClick={() => setMenuOpen(true)}
           aria-label="Abrir menu"
         >
-          ☰
+          <Icon name="menu" size={22} />
         </button>
         <span className={styles.mobileTitle}>{nationalTeam.name}</span>
       </header>

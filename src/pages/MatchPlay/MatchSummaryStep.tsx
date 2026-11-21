@@ -4,6 +4,7 @@ import type { PlayerMatchRating, SubstitutionEvent, TeamCardEntry } from '../../
 import { POSITION_ORDER, POSITION_LABELS, ratingColor } from '../../utils/matchEvents';
 import { getExpelledPlayerIds } from '../../utils/matchPlayHelpers';
 import styles from './MatchSummaryStep.module.css';
+import Icon from '../../components/Icon/Icon';
 
 const MIN_RATING = 5;
 const MAX_RATING = 10;
@@ -119,7 +120,7 @@ function RatingRow({
           aria-label="Marcar destaque"
           aria-pressed={isMotm}
         >
-          ★
+          <Icon name="star" />
         </button>
         <button
           type="button"
@@ -188,7 +189,7 @@ export default function MatchSummaryStep({
   return (
     <div className={styles.wrap}>
       <p className={styles.intro}>
-        Arraste o controle · {MIN_RATING.toFixed(1)}–{MAX_RATING.toFixed(1)} · ★ destaque · ↓ pior
+        Arraste o controle · {MIN_RATING.toFixed(1)}–{MAX_RATING.toFixed(1)} · <Icon name="star" /> destaque · ↓ pior
       </p>
 
       <section className={styles.section}>

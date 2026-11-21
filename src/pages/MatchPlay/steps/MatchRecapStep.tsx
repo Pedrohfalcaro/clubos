@@ -11,6 +11,7 @@ import type {
 } from '../../../types/Match';
 import { formatMinute, minuteSortValue } from '../../../utils/matchEvents';
 import styles from './steps.module.css';
+import Icon, { type IconName } from '../../../components/Icon/Icon';
 
 type PitchSide = 'home' | 'away';
 
@@ -18,7 +19,7 @@ interface RecapEvent {
   id: string;
   minute: { base: number; stoppage?: number };
   pitchSide: PitchSide;
-  icon: string;
+  icon: IconName;
   title: string;
   assist?: string;
 }
@@ -72,7 +73,7 @@ export default function MatchRecapStep({
           id: g.id,
           minute: g.minute,
           pitchSide: ourPitchSide,
-          icon: '🔴⚽',
+          icon: 'own_goal',
           title: `${g.opponentScorerName?.trim() || 'Gol contra'} (contra)`,
         });
       } else {
@@ -84,7 +85,7 @@ export default function MatchRecapStep({
           id: g.id,
           minute: g.minute,
           pitchSide: ourPitchSide,
-          icon: '⚽',
+          icon: 'goal',
           title: scorer,
           assist,
         });
@@ -96,7 +97,7 @@ export default function MatchRecapStep({
         id: g.id,
         minute: g.minute,
         pitchSide: theirPitchSide,
-        icon: '⚽',
+        icon: 'goal',
         title: g.scorerName || '—',
         assist: g.assistName?.trim() || undefined,
       });
@@ -107,7 +108,7 @@ export default function MatchRecapStep({
         id: c.id,
         minute: c.minute,
         pitchSide: ourPitchSide,
-        icon: c.type === 'yellow' ? '🟨' : '🟥',
+        icon: c.type === 'yellow' ? 'yellow_card' : 'red_card',
         title: c.playerName,
       });
     }
@@ -117,7 +118,7 @@ export default function MatchRecapStep({
         id: c.id,
         minute: c.minute,
         pitchSide: theirPitchSide,
-        icon: c.type === 'yellow' ? '🟨' : '🟥',
+        icon: c.type === 'yellow' ? 'yellow_card' : 'red_card',
         title: c.playerName || '—',
       });
     }
@@ -127,7 +128,7 @@ export default function MatchRecapStep({
         id: s.id,
         minute: s.minute,
         pitchSide: theirPitchSide,
-        icon: '⇅',
+        icon: 'sub',
         title: `${s.playerIn || '—'} ← ${s.playerOut || '—'}`,
       });
     }
@@ -137,7 +138,7 @@ export default function MatchRecapStep({
         id: i.id,
         minute: i.minute,
         pitchSide: ourPitchSide,
-        icon: '✚',
+        icon: 'injury',
         title: i.note ? `${i.playerName} · ${i.note}` : i.playerName,
       });
     }
@@ -147,7 +148,7 @@ export default function MatchRecapStep({
         id: s.id,
         minute: s.minute,
         pitchSide: ourPitchSide,
-        icon: '⇅',
+        icon: 'sub',
         title: `${s.playerInName} ← ${s.playerOutName}`,
       });
     }
@@ -194,7 +195,7 @@ export default function MatchRecapStep({
                 <div className={`${styles.dualCell} ${styles.dualLeft}`}>
                   {ev.pitchSide === 'home' && (
                     <div className={styles.dualEvent}>
-                      <span className={styles.dualIcon}>{ev.icon}</span>
+                      <span className={styles.dualIcon}><Icon name={ev.icon} /></span>
                       <div className={styles.dualText}>
                         <p className={styles.tlName}>{ev.title}</p>
                         {ev.assist && <p className={styles.tlAssist}>{ev.assist}</p>}
@@ -206,7 +207,7 @@ export default function MatchRecapStep({
                 <div className={`${styles.dualCell} ${styles.dualRight}`}>
                   {ev.pitchSide === 'away' && (
                     <div className={styles.dualEvent}>
-                      <span className={styles.dualIcon}>{ev.icon}</span>
+                      <span className={styles.dualIcon}><Icon name={ev.icon} /></span>
                       <div className={styles.dualText}>
                         <p className={styles.tlName}>{ev.title}</p>
                         {ev.assist && <p className={styles.tlAssist}>{ev.assist}</p>}

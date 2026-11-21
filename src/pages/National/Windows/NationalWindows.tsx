@@ -11,6 +11,7 @@ import {
 import { formatGameDate } from '../../../livelife';
 import { suggestWindowLabel, sortWindowsByStart, isDateWithinWindow } from '../../../utils/nationalWindows';
 import styles from './NationalWindows.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 const WINDOW_TYPES: FifaWindowType[] = ['eliminatorias', 'amistoso', 'copa_mundo', 'copa_continental', 'outros'];
 
@@ -125,7 +126,7 @@ export default function NationalWindows() {
                     aria-label="Editar Data FIFA"
                     title="Editar Data FIFA"
                   >
-                    ✎
+                    <Icon name="edit" />
                   </button>
                   <button
                     type="button"

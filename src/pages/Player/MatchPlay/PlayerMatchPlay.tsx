@@ -25,6 +25,7 @@ import PlayerReserveModal from './steps/PlayerReserveModal';
 import PlayerMatchResultStep from './steps/PlayerMatchResultStep';
 import pageStyles from '../../MatchPlay/MatchPlay.module.css';
 import extra from './PlayerMatchPlay.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 type Step = 'role' | 'score' | 'teamGoals' | 'opponentGoals' | 'incidents' | 'rating' | 'recap';
 
@@ -317,17 +318,17 @@ export default function PlayerMatchPlay() {
           <h2 className={pageStyles.sectionTitle}>Sua participação</h2>
           <div className={extra.roleGrid}>
             <button type="button" className={extra.roleCard} onClick={() => pickRole('starter')}>
-              <span className={extra.roleIcon}>⚽</span>
+              <span className={extra.roleIcon}><Icon name="goal" /></span>
               <h3 className={extra.roleTitle}>Titular</h3>
               <p className={extra.roleDesc}>Jogou desde o início.</p>
             </button>
             <button type="button" className={extra.roleCard} onClick={() => pickRole('substitute')}>
-              <span className={extra.roleIcon}>🔄</span>
+              <span className={extra.roleIcon}><Icon name="sub" /></span>
               <h3 className={extra.roleTitle}>Reserva</h3>
               <p className={extra.roleDesc}>Ficou no banco — entrou ou não.</p>
             </button>
             <button type="button" className={extra.roleCard} onClick={() => pickRole('notCalled')}>
-              <span className={extra.roleIcon}>🚫</span>
+              <span className={extra.roleIcon}><Icon name="ban" /></span>
               <h3 className={extra.roleTitle}>Não relacionado</h3>
               <p className={extra.roleDesc}>Nem ficou no banco.</p>
             </button>

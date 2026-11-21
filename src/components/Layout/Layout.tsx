@@ -15,6 +15,7 @@ import {
   DEFAULT_SECONDARY,
 } from '../../utils/clubColors';
 import styles from './Layout.module.css';
+import Icon, { type IconName } from '../Icon/Icon';
 
 interface NavLinkItem {
   to: string;
@@ -24,7 +25,7 @@ interface NavLinkItem {
 interface NavGroup {
   id: string;
   label: string;
-  icon: string;
+  icon: IconName;
   items: NavLinkItem[];
 }
 
@@ -32,7 +33,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'clube',
     label: 'Clube',
-    icon: '◈',
+    icon: 'landmark',
     items: [
       { to: '/squad', label: 'Elenco' },
       { to: '/tactics', label: 'Tática' },
@@ -46,7 +47,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'jogos',
     label: 'Jogos',
-    icon: '◉',
+    icon: 'calendar',
     items: [
       { to: '/matches', label: 'Registro de partida' },
       { to: '/calendar', label: 'Calendário' },
@@ -57,7 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'social',
     label: 'Social',
-    icon: '💬',
+    icon: 'chat',
     items: [
       { to: '/social', label: 'ClubOSocial' },
       { to: '/press-conference', label: 'Coletivas' },
@@ -67,7 +68,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'manager',
     label: 'Manager',
-    icon: '👤',
+    icon: 'user',
     items: [
       { to: '/manager', label: 'Pessoal' },
       { to: '/under/metas', label: 'Metas' },
@@ -175,7 +176,7 @@ export default function Layout() {
                 className={`${styles.navGroupBtn} ${hasActive ? styles.navGroupActive : ''}`}
                 onClick={() => toggleGroup(group.id)}
               >
-                <span className={styles.navIcon}>{group.icon}</span>
+                <span className={styles.navIcon}><Icon name={group.icon} /></span>
                 <span className={styles.navGroupLabel}>{group.label}</span>
                 <span className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}>›</span>
               </button>
@@ -220,7 +221,7 @@ export default function Layout() {
           onClick={() => setMenuOpen(true)}
           aria-label="Abrir menu"
         >
-          ☰
+          <Icon name="menu" size={22} />
         </button>
         <span className={styles.mobileTitle}>{state.team?.name ?? 'ClubOS'}</span>
       </header>

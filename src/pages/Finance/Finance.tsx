@@ -20,6 +20,7 @@ import FinanceHeader, { type Period } from '../../components/Finance/FinanceHead
 import FinanceOverviewTab from '../../components/Finance/FinanceOverviewTab';
 import FinanceLedgerTab from '../../components/Finance/FinanceLedgerTab';
 import styles from './Finance.module.css';
+import Icon from '../../components/Icon/Icon';
 
 type Tab =
   | 'overview'
@@ -420,7 +421,7 @@ function WagesTab({
             className={styles.wageEdit}
             onClick={() => editingWage === p.id ? onEditSave(p.id) : onEditStart(p.id, p.salary ?? 0)}
           >
-            {editingWage === p.id ? '✓' : 'Editar'}
+            {editingWage === p.id ? <Icon name="check" title="Confirmar" /> : 'Editar'}
           </button>
         </div>
       ))}

@@ -11,6 +11,7 @@ import {
 } from '../../../utils/nationalImport';
 // Reaproveita o CSS da antiga tela de Convocação — mesmo visual.
 import styles from '../Squad/NationalSquad.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 export default function NationalPlayerBase() {
   const {
@@ -139,7 +140,7 @@ export default function NationalPlayerBase() {
                   aria-label="Editar atleta"
                   title="Editar time, overall e idade"
                 >
-                  ✎
+                  <Icon name="edit" />
                 </button>
                 <button
                   type="button"

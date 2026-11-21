@@ -54,12 +54,6 @@ export function getCompetitionColor(competition: string): string {
   return COMPETITION_COLORS[getCompetitionCategory(competition)];
 }
 
-export function locationIcon(location: MatchLocation): string {
-  if (location === 'home') return '🏠';
-  if (location === 'away') return '✈️';
-  return '—';
-}
-
 export function shortLocation(location: MatchLocation): string {
   if (location === 'home') return 'Casa';
   if (location === 'away') return 'Fora';

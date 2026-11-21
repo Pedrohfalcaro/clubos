@@ -16,6 +16,7 @@ import {
   getFieldPlayerIds,
 } from '../../../utils/matchPlayHelpers';
 import styles from './steps.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 type FormKind = 'yellow' | 'red' | 'injury' | 'sub' | null;
 
@@ -158,15 +159,15 @@ export default function EventsStep({
       {!form && (
         <div className={styles.eventActions}>
           <button type="button" className={styles.eventBtn} onClick={() => setForm('yellow')}>
-            <span className={styles.eventIcon}>🟨</span>
+            <span className={styles.eventIcon}><Icon name="yellow_card" /></span>
             Cartão amarelo
           </button>
           <button type="button" className={styles.eventBtn} onClick={() => setForm('red')}>
-            <span className={styles.eventIcon}>🟥</span>
+            <span className={styles.eventIcon}><Icon name="red_card" /></span>
             Cartão vermelho
           </button>
           <button type="button" className={styles.eventBtn} onClick={() => setForm('injury')}>
-            <span className={styles.eventIconInjury} aria-hidden>✚</span>
+            <span className={styles.eventIconInjury} aria-hidden><Icon name="injury" /></span>
             Lesão
           </button>
           <button type="button" className={styles.eventBtn} onClick={() => setForm('sub')}>
@@ -312,7 +313,7 @@ export default function EventsStep({
       <div className={styles.eventList}>
         {teamCards.map(c => (
           <div key={c.id} className={styles.eventItem}>
-            <span className={styles.eventItemIcon}>{c.type === 'yellow' ? '🟨' : '🟥'}</span>
+            <span className={styles.eventItemIcon}><Icon name={c.type === 'yellow' ? 'yellow_card' : 'red_card'} /></span>
             <div className={styles.eventItemBody}>
               <p className={styles.eventItemTitle}>{c.playerName}</p>
               <p className={styles.eventItemMeta}>{formatMinute(c.minute)}</p>
@@ -329,7 +330,7 @@ export default function EventsStep({
         ))}
         {injuries.map(i => (
           <div key={i.id} className={styles.eventItem}>
-            <span className={styles.eventItemIconInjury} aria-hidden>✚</span>
+            <span className={styles.eventItemIconInjury} aria-hidden><Icon name="injury" /></span>
             <div className={styles.eventItemBody}>
               <p className={styles.eventItemTitle}>{i.playerName || 'Sem jogador'}</p>
               <p className={styles.eventItemMeta}>

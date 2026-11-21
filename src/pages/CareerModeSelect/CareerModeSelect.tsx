@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
 import styles from './CareerModeSelect.module.css';
+import Icon from '../../components/Icon/Icon';
 
 export default function CareerModeSelect() {
   const { selectCareerMode } = useGame();
@@ -24,12 +25,12 @@ export default function CareerModeSelect() {
 
         <div className={styles.modes}>
           <button type="button" className={styles.modeBtn} onClick={chooseCoach}>
-            <span className={styles.modeIcon}>📋</span>
+            <span className={styles.modeIcon}><Icon name="clipboard" size={36} /></span>
             <span className={styles.modeTitle}>Treinador</span>
             <span className={styles.modeDesc}>Gerencie o clube, elenco, táticas e resultados</span>
           </button>
           <button type="button" className={styles.modeBtn} onClick={choosePlayer}>
-            <span className={styles.modeIcon}>⚽</span>
+            <span className={styles.modeIcon}><Icon name="goal" size={36} /></span>
             <span className={styles.modeTitle}>Jogador</span>
             <span className={styles.modeDesc}>Viva sua carreira como atleta, registre seu desempenho</span>
           </button>

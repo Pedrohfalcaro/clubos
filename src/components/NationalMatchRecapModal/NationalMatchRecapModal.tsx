@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import type { FifaWindowGame } from '../../types/NationalTeam';
 import type { NationalPlayer } from '../../types/NationalTeam';
-import { locationIcon } from '../../utils/calendarHelpers';
+import LocationIcon from '../Icon/LocationIcon';
 import { POSITION_LABELS, ratingColor } from '../../utils/matchEvents';
 import { calcResult, getHomeAway, locationLabel } from '../../utils/matchStats';
 import { buildMatchTimeline, formatTimelineMinute, resultLetter } from '../../utils/matchTimeline';
 // Reaproveita o CSS do resumo de partida do clube — mesmo visual.
 import styles from '../MatchRecapModal/MatchRecapModal.module.css';
+import Icon from '../Icon/Icon';
 
 interface NationalMatchRecapModalProps {
   open: boolean;
@@ -85,7 +86,7 @@ export default function NationalMatchRecapModal({
             {teamName ? `${teamName} × ${game.opponent}` : game.opponent}
           </h2>
           <p className={styles.meta}>
-            <span>{locationIcon(game.location)} {locationLabel(game.location)}</span>
+            <span><LocationIcon location={game.location} /> {locationLabel(game.location)}</span>
             <span>·</span>
             <span>
               {new Date(game.date + 'T12:00:00').toLocaleDateString('pt-BR', {
@@ -126,7 +127,7 @@ export default function NationalMatchRecapModal({
                     <div className={`${styles.dualCell} ${styles.dualLeft}`}>
                       {ev.pitchSide === 'home' && (
                         <div className={styles.dualEvent}>
-                          <span className={styles.dualIcon}>{ev.icon}</span>
+                          <span className={styles.dualIcon}><Icon name={ev.icon} /></span>
                           <div className={styles.dualText}>
                             <p className={styles.tlName}>{ev.title}</p>
                             {ev.assist && <p className={styles.tlAssist}>{ev.assist}</p>}
@@ -138,7 +139,7 @@ export default function NationalMatchRecapModal({
                     <div className={`${styles.dualCell} ${styles.dualRight}`}>
                       {ev.pitchSide === 'away' && (
                         <div className={styles.dualEvent}>
-                          <span className={styles.dualIcon}>{ev.icon}</span>
+                          <span className={styles.dualIcon}><Icon name={ev.icon} /></span>
                           <div className={styles.dualText}>
                             <p className={styles.tlName}>{ev.title}</p>
                             {ev.assist && <p className={styles.tlAssist}>{ev.assist}</p>}
@@ -174,7 +175,7 @@ export default function NationalMatchRecapModal({
                     </span>
                     <span className={nameClass}>
                       {r.name}
-                      {isMotm ? ' ★' : ''}
+                      {isMotm && <> <Icon name="star" /></>}
                       {isWorst ? ' ↓' : ''}
                     </span>
                     <span className={styles.ratingPos}>{POSITION_LABELS[r.position] ?? r.position}</span>

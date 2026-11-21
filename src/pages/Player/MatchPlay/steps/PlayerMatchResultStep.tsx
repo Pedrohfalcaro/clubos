@@ -9,6 +9,7 @@ import { defaultMinute, formatMinute, uid } from '../../../../utils/matchEvents'
 import type { PlayerInjuryDraft, SubOutDraft } from './PlayerIncidentsStep';
 import resultStyles from '../../../MatchPlay/MatchResultStep.module.css';
 import extra from '../PlayerMatchPlay.module.css';
+import Icon from '../../../../components/Icon/Icon';
 
 interface ScorerOption {
   id: string;
@@ -169,7 +170,7 @@ export default function PlayerMatchResultStep({
       {teamGoals.map((g, i) => {
         const complete = !!g.playerId;
         const assist = g.assistPlayerId ? ` (${nameFor(g.assistPlayerId)})` : '';
-        const summary = `${formatMinute(g.minute)} · ⚽ ${nameFor(g.playerId)}${assist}`;
+        const summary = <>{formatMinute(g.minute)} · <Icon name="goal" /> {nameFor(g.playerId)}{assist}</>;
         return (
           <CollapsibleEventBlock
             key={g.id}
@@ -191,7 +192,7 @@ export default function PlayerMatchResultStep({
                 <option value="">Quem marcou...</option>
                 {scorerOptions.map(o => (
                   <option key={o.id} value={o.id} style={o.gold ? { color: '#d4af37', fontWeight: 700 } : undefined}>
-                    {o.gold ? '★ ' : ''}{o.name}
+                    {o.gold && <><Icon name="star" /> </>}{o.name}
                   </option>
                 ))}
               </select>
@@ -205,7 +206,7 @@ export default function PlayerMatchResultStep({
                   <option value="">Sem assistência</option>
                   {scorerOptions.filter(o => o.id !== g.playerId).map(o => (
                     <option key={o.id} value={o.id} style={o.gold ? { color: '#d4af37', fontWeight: 700 } : undefined}>
-                      {o.gold ? '★ ' : ''}{o.name}
+                      {o.gold && <><Icon name="star" /> </>}{o.name}
                     </option>
                   ))}
                 </select>
@@ -221,7 +222,7 @@ export default function PlayerMatchResultStep({
             key={card.id}
             isComplete
             expanded={expandedIds.has(card.id)}
-            summary={`${formatMinute(card.minute)} · ${card.type === 'yellow' ? '🟨' : '🟥'} ${card.playerName}`}
+            summary={<>{formatMinute(card.minute)} · <Icon name={card.type === 'yellow' ? 'yellow_card' : 'red_card'} /> {card.playerName}</>}
             onEdit={() => openEdit(card.id)}
             onRemove={() => onCardsChange(cards.filter(c => c.id !== card.id))}
           >
@@ -237,8 +238,8 @@ export default function PlayerMatchResultStep({
           </CollapsibleEventBlock>
         ))}
         <div className={resultStyles.cardBtns}>
-          <button type="button" className={resultStyles.yellowBtn} onClick={() => addCard('yellow')}>🟨 Amarelo</button>
-          <button type="button" className={resultStyles.redBtn} onClick={() => addCard('red')}>🟥 Vermelho</button>
+          <button type="button" className={resultStyles.yellowBtn} onClick={() => addCard('yellow')}><Icon name="yellow_card" /> Amarelo</button>
+          <button type="button" className={resultStyles.redBtn} onClick={() => addCard('red')}><Icon name="red_card" /> Vermelho</button>
         </div>
       </div>
 
@@ -247,7 +248,7 @@ export default function PlayerMatchResultStep({
           <CollapsibleEventBlock
             isComplete
             expanded={false}
-            summary={`${formatMinute(injury.minute)} · ✚ ${selfName} · ${injury.type}`}
+            summary={<>{formatMinute(injury.minute)} · <Icon name="injury" /> {selfName} · {injury.type}</>}
             onEdit={() => {}}
             onRemove={() => onInjuryChange(null)}
           >
@@ -281,7 +282,7 @@ export default function PlayerMatchResultStep({
           </div>
         ) : (
           <button type="button" className={resultStyles.subBtn} onClick={() => setInjuryForm(true)}>
-            ✚ Lesão
+            <Icon name="injury" /> Lesão
           </button>
         )}
       </div>
@@ -295,7 +296,7 @@ export default function PlayerMatchResultStep({
           <CollapsibleEventBlock
             isComplete
             expanded={false}
-            summary={`${formatMinute(subOut.minute)} · 🔄 ${selfName} sai · ${subOut.replacementName} entra`}
+            summary={<>{formatMinute(subOut.minute)} · <Icon name="sub" /> {selfName} sai · {subOut.replacementName} entra</>}
             onEdit={() => {}}
             onRemove={() => onSubOutChange(null)}
           >
@@ -324,7 +325,7 @@ export default function PlayerMatchResultStep({
           </div>
         ) : (
           <button type="button" className={resultStyles.subBtn} onClick={() => setSubForm(true)}>
-            🔄 Substituição
+            <Icon name="sub" /> Substituição
           </button>
         )}
       </div>
@@ -339,7 +340,7 @@ export default function PlayerMatchResultStep({
       {opponentGoals.map((g, i) => {
         const complete = !!g.scorerName.trim();
         const assist = g.assistName ? ` (${g.assistName})` : '';
-        const summary = `${formatMinute(g.minute)} · ⚽ ${g.scorerName || '—'}${assist}`;
+        const summary = <>{formatMinute(g.minute)} · <Icon name="goal" /> {g.scorerName || '—'}{assist}</>;
         return (
           <CollapsibleEventBlock
             key={g.id}

@@ -3,6 +3,7 @@ import { useGame } from '../../context/GameContext';
 import { getPlayerMatchHistory } from '../../utils/matchStats';
 import { ratingColor } from '../../utils/matchEvents';
 import styles from './PlayerHistoryModal.module.css';
+import Icon from '../Icon/Icon';
 
 interface PlayerHistoryModalProps {
   playerId: string;
@@ -90,16 +91,29 @@ export default function PlayerHistoryModal({
                     </span>
                   </span>
                   <span className={styles.production}>
-                    {entry.goals > 0 && <span className={styles.prodIcon}>⚽ {entry.goals}</span>}
-                    {entry.assists > 0 && <span className={styles.prodIcon}>👟 {entry.assists}</span>}
+                    {entry.goals - entry.penaltyGoals > 0 && (
+                      <span className={styles.prodIcon} title="Gol">
+                        <Icon name="goal" /> {entry.goals - entry.penaltyGoals}
+                      </span>
+                    )}
+                    {entry.penaltyGoals > 0 && (
+                      <span className={styles.prodIcon} title="Gol de pênalti">
+                        <Icon name="penalty" /> {entry.penaltyGoals}
+                      </span>
+                    )}
+                    {entry.assists > 0 && (
+                      <span className={styles.prodIcon} title="Assistência">
+                        <Icon name="assist" /> {entry.assists}
+                      </span>
+                    )}
                     {entry.yellowCards > 0 && (
                       <span className={styles.prodIcon} title="Cartão amarelo">
-                        🟨 {entry.yellowCards}
+                        <Icon name="yellow_card" /> {entry.yellowCards}
                       </span>
                     )}
                     {entry.redCards > 0 && (
                       <span className={styles.prodIcon} title="Cartão vermelho">
-                        🟥 {entry.redCards}
+                        <Icon name="red_card" /> {entry.redCards}
                       </span>
                     )}
                   </span>

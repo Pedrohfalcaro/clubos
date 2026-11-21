@@ -24,6 +24,7 @@ import { MAX_ALT_POSITIONS, posAbbr, posName } from '../../utils/positions';
 
 import PlayerHistoryModal from '../../components/PlayerHistoryModal/PlayerHistoryModal';
 import styles from './Squad.module.css';
+import Icon from '../../components/Icon/Icon';
 
 // Mesma ordem canônica usada em Táticas/Partida/Seleção (`PLAYER_POSITIONS`) — um goleiro
 // recém-contratado aparece no topo do elenco, não no fim por ordem de chegada.
@@ -723,7 +724,7 @@ export default function Squad() {
                           onClick={() => startStatsEdit(p.id, stats)}
                           title="Editar estatísticas (corrige números duplicados de outra temporada)"
                         >
-                          ✎
+                          <Icon name="edit" />
                         </button>
                       )}
                     </span>

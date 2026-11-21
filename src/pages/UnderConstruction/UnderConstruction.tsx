@@ -1,5 +1,6 @@
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import styles from './UnderConstruction.module.css';
+import Icon from '../../components/Icon/Icon';
 
 const TITLES: Record<string, string> = {
   treinamento: 'Treinamento',
@@ -37,7 +38,7 @@ export default function UnderConstruction() {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <span className={styles.icon}>🚧</span>
+        <span className={styles.icon}><Icon name="wrench" /></span>
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.text}>Em construção</p>
         <p className={styles.sub}>

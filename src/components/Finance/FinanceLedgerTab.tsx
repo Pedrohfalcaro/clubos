@@ -4,6 +4,7 @@ import type { useGame } from '../../context/GameContext';
 import { formatMoney, ledgerEntryTypeLabel } from '../../utils/finance';
 import { LEDGER_ICON } from './ledgerIcons';
 import styles from '../../pages/Finance/Finance.module.css';
+import Icon from '../Icon/Icon';
 
 type GameFinance = ReturnType<typeof useGame>['state']['finance'];
 
@@ -72,7 +73,7 @@ export default function FinanceLedgerTab({ finance }: FinanceLedgerTabProps) {
             <li key={entry.id} className={styles.ledgerRow}>
               <div className={styles.ledgerMeta}>
                 <span className={styles.ledgerLabel}>
-                  <span aria-hidden="true">{LEDGER_ICON[entry.type]}</span> {entry.label}
+                  <Icon name={LEDGER_ICON[entry.type]} /> {entry.label}
                 </span>
                 <span className={styles.ledgerSub}>
                   {ledgerEntryTypeLabel(entry.type)} · {entry.date}

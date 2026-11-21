@@ -5,6 +5,7 @@ import MinuteInput from '../../../../components/MinuteInput/MinuteInput';
 import { addDaysIso } from '../../../../livelife';
 import { defaultMinute, formatMinute, uid } from '../../../../utils/matchEvents';
 import stepStyles from '../../../MatchPlay/steps/steps.module.css';
+import Icon from '../../../../components/Icon/Icon';
 
 export interface PlayerInjuryDraft {
   minute: MatchMinute;
@@ -96,22 +97,22 @@ export default function PlayerIncidentsStep({
       {!form && (
         <div className={stepStyles.eventActions}>
           <button type="button" className={stepStyles.eventBtn} onClick={() => setForm('yellow')}>
-            <span className={stepStyles.eventIcon}>🟨</span>
+            <span className={stepStyles.eventIcon}><Icon name="yellow_card" /></span>
             Cartão amarelo
           </button>
           <button type="button" className={stepStyles.eventBtn} onClick={() => setForm('red')}>
-            <span className={stepStyles.eventIcon}>🟥</span>
+            <span className={stepStyles.eventIcon}><Icon name="red_card" /></span>
             Cartão vermelho
           </button>
           {!injury && (
             <button type="button" className={stepStyles.eventBtn} onClick={() => setForm('injury')}>
-              <span className={stepStyles.eventIconInjury} aria-hidden>✚</span>
+              <span className={stepStyles.eventIconInjury} aria-hidden><Icon name="injury" /></span>
               Lesão
             </button>
           )}
           {!subOut && (
             <button type="button" className={stepStyles.eventBtn} onClick={() => setForm('sub')}>
-              <span className={stepStyles.eventIcon}>🔄</span>
+              <span className={stepStyles.eventIcon}><Icon name="sub" /></span>
               Substituição
             </button>
           )}
@@ -213,7 +214,7 @@ export default function PlayerIncidentsStep({
       <div className={stepStyles.eventList}>
         {cards.map(c => (
           <div key={c.id} className={stepStyles.eventItem}>
-            <span className={stepStyles.eventItemIcon}>{c.type === 'yellow' ? '🟨' : '🟥'}</span>
+            <span className={stepStyles.eventItemIcon}><Icon name={c.type === 'yellow' ? 'yellow_card' : 'red_card'} /></span>
             <div className={stepStyles.eventItemBody}>
               <p className={stepStyles.eventItemTitle}>{c.playerName}</p>
               <p className={stepStyles.eventItemMeta}>{formatMinute(c.minute)}</p>
@@ -230,7 +231,7 @@ export default function PlayerIncidentsStep({
         ))}
         {injury && (
           <div className={stepStyles.eventItem}>
-            <span className={stepStyles.eventItemIconInjury} aria-hidden>✚</span>
+            <span className={stepStyles.eventItemIconInjury} aria-hidden><Icon name="injury" /></span>
             <div className={stepStyles.eventItemBody}>
               <p className={stepStyles.eventItemTitle}>{selfName} · {injury.type}</p>
               <p className={stepStyles.eventItemMeta}>
@@ -249,7 +250,7 @@ export default function PlayerIncidentsStep({
         )}
         {subOut && (
           <div className={stepStyles.eventItem}>
-            <span className={stepStyles.eventItemIcon}>🔄</span>
+            <span className={stepStyles.eventItemIcon}><Icon name="sub" /></span>
             <div className={stepStyles.eventItemBody}>
               <p className={stepStyles.eventItemTitle}>{selfName} sai · {subOut.replacementName} entra</p>
               <p className={stepStyles.eventItemMeta}>{formatMinute(subOut.minute)}</p>

@@ -32,6 +32,7 @@ import BenchModal from './BenchModal';
 import ShootoutPanel from './ShootoutPanel';
 import StatsPanel from './StatsPanel';
 import styles from './TrainingMatch.module.css';
+import Icon from '../../components/Icon/Icon';
 
 const SPEEDS = [1, 2, 4] as const;
 const AWAY_GK_COLOR = '#38bdf8';
@@ -386,7 +387,7 @@ function MatchScreen({ draft, scope, free }: { draft: TrainingDraft; scope: Trai
       <div className={styles.hud}>
         <div className={styles.hudSide}>
           <button type="button" className={styles.iconBtn} onClick={() => setConfirmExit(true)}>
-            ✕ Sair
+            <Icon name="close" /> Sair
           </button>
         </div>
 
@@ -423,7 +424,7 @@ function MatchScreen({ draft, scope, free }: { draft: TrainingDraft; scope: Trai
             ))}
           </div>
           <button type="button" className={styles.iconBtn} onClick={() => setPaused(v => !v)}>
-            {paused ? '▶' : '❚❚'}
+            <Icon name={paused ? 'play' : 'pause'} title={paused ? 'Continuar' : 'Pausar'} />
           </button>
           <button
             type="button"
@@ -431,10 +432,10 @@ function MatchScreen({ draft, scope, free }: { draft: TrainingDraft; scope: Trai
             onClick={() => setShowRatings(v => !v)}
             title="Notas ao vivo"
           >
-            ★ Notas
+            <Icon name="star" /> Notas
           </button>
           <button type="button" className={styles.iconBtn} onClick={() => setBenchOpen(true)} title="Substituições">
-            ⇄ Banco
+            <Icon name="transfer" /> Banco
           </button>
           <button
             type="button"
@@ -442,10 +443,10 @@ function MatchScreen({ draft, scope, free }: { draft: TrainingDraft; scope: Trai
             onClick={() => setShowStats(v => !v)}
             title="Estatísticas da partida"
           >
-            ▦ Stats
+            <Icon name="chart" /> Stats
           </button>
           <button type="button" className={styles.iconBtn} onClick={toggleFullscreen} title="Tela cheia">
-            ⛶
+            <Icon name="fullscreen" />
           </button>
         </div>
       </div>

@@ -7,7 +7,6 @@ import type { Match } from '../../types/Match';
 import {
   competitionLabel,
   getInitialCalendarDate,
-  locationIcon,
   shortLocation,
 } from '../../utils/calendarHelpers';
 import { competitionNames, resolveCompetitionColor } from '../../utils/competitions';
@@ -21,6 +20,8 @@ import {
   isDateInTransferWindow,
 } from '../../utils/transferWindow';
 import styles from './Calendar.module.css';
+import Icon from '../../components/Icon/Icon';
+import LocationIcon from '../../components/Icon/LocationIcon';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTHS = [
@@ -254,7 +255,7 @@ export default function Calendar() {
                         {competitionLabel(comps, m.competition)}
                       </span>
                       <span className={styles.matchLoc}>
-                        {locationIcon(m.location)} {shortLocation(m.location)}
+                        <LocationIcon location={m.location} /> {shortLocation(m.location)}
                       </span>
                       <span className={styles.matchOpp}>{m.opponent}</span>
                       {done ? (
@@ -429,8 +430,8 @@ export default function Calendar() {
         </div>
         <div className={styles.legendGroup}>
           <span className={styles.legendTitle}>Local</span>
-          <span className={styles.legendItem}>🏠 Casa</span>
-          <span className={styles.legendItem}>✈️ Fora</span>
+          <span className={styles.legendItem}><Icon name="home" /> Casa</span>
+          <span className={styles.legendItem}><Icon name="away" /> Fora</span>
           <span className={styles.legendItem}>— Neutro</span>
         </div>
         <div className={styles.legendGroup}>

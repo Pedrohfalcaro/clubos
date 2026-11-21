@@ -8,6 +8,7 @@ import { competitionNames } from '../../utils/competitions';
 import { matchSignificanceLabel } from '../../types/Match';
 import { getHomeAway, locationLabel, currentSeasonCompletedMatches } from '../../utils/matchStats';
 import styles from './Matches.module.css';
+import Icon from '../../components/Icon/Icon';
 
 function resultLabel(result: string | null): { text: string; color: string } {
   if (result === 'win') return { text: 'Vitória', color: 'var(--success)' };
@@ -183,7 +184,7 @@ export default function MatchRegistration() {
                     <span className={styles.matchResult} style={{ color: res.color }}>{res.text}</span>
                     {match.goals.length > 0 && (
                       <span className={styles.matchScorers}>
-                        ⚽ {match.goals.map(g => g.isOwnGoal ? `Gol Contra (${g.opponentScorerName})` : g.isPenalty ? `${g.playerName} (P)` : g.playerName).join(', ')}
+                        <Icon name="goal" /> {match.goals.map(g => g.isOwnGoal ? `Gol Contra (${g.opponentScorerName})` : g.isPenalty ? `${g.playerName} (P)` : g.playerName).join(', ')}
                       </span>
                     )}
                   </div>

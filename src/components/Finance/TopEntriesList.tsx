@@ -3,6 +3,7 @@ import { formatMoney } from '../../utils/finance';
 import { LEDGER_ICON } from './ledgerIcons';
 import styles from '../../pages/Finance/Finance.module.css';
 import listStyles from './TopEntriesList.module.css';
+import Icon from '../Icon/Icon';
 
 interface TopEntriesListProps {
   entries: FinanceLedgerEntry[];
@@ -32,7 +33,7 @@ function TopList({
         <ul className={listStyles.list}>
           {items.map(entry => (
             <li key={entry.id} className={listStyles.row}>
-              <span className={listStyles.icon} aria-hidden="true">{LEDGER_ICON[entry.type]}</span>
+              <span className={listStyles.icon} aria-hidden="true"><Icon name={LEDGER_ICON[entry.type]} /></span>
               <span className={listStyles.label} title={entry.label}>{entry.label}</span>
               <span className={`${listStyles.amount} ${amountClass}`}>
                 {formatMoney(Math.abs(entry.amount), currency)}

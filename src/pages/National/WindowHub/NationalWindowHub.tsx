@@ -47,6 +47,7 @@ import NationalMatchRecapModal from '../../../components/NationalMatchRecapModal
 import wStyles from '../Windows/NationalWindows.module.css';
 import sStyles from '../Squad/NationalSquad.module.css';
 import tStyles from '../../Tactics/Tactics.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 const OPPONENT_STRENGTHS: OpponentStrength[] = ['top10', 'top30', 'outros'];
 const LOCATIONS: MatchLocation[] = ['home', 'away', 'neutral'];
@@ -246,7 +247,7 @@ export default function NationalWindowHub() {
           disabled={!unlocked}
           title={unlocked ? undefined : 'Anuncie a convocação e registre os compromissos primeiro'}
         >
-          {unlocked ? 'Tática' : '🔒 Tática'}
+          {unlocked ? 'Tática' : <><Icon name="lock" /> Tática</>}
         </button>
       </div>
 
@@ -372,7 +373,7 @@ function JogosTab({
                     {locationLabel(g.location)} · Dia {dayInWindow(fifaWindow, g.date)}
                     {isGameOutsideWindow(fifaWindow, g.date) && (
                       <span className={wStyles.warnBadge} title="Data fora da janela da Data FIFA">
-                        {' '}⚠ fora da janela
+                        {' '}<Icon name="alert" /> fora da janela
                       </span>
                     )}
                   </p>
@@ -546,7 +547,7 @@ function GameSummaryRow({
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           {events.map(ev => (
             <li key={ev.id} className={wStyles.gameMeta}>
-              {formatTimelineMinute(ev.minute)} {ev.icon} {ev.title}
+              {formatTimelineMinute(ev.minute)} <Icon name={ev.icon} /> {ev.title}
               {ev.assist ? ` (${ev.assist})` : ''}
             </li>
           ))}
@@ -736,7 +737,7 @@ function ConvocacaoTab({
         </div>
         {announced ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className={sStyles.counter}>✓ Convocação anunciada</span>
+            <span className={sStyles.counter}><Icon name="check" /> Convocação anunciada</span>
             <button type="button" className={sStyles.btnSecondary} onClick={() => setShowAnnouncement(true)}>
               Ver anúncio
             </button>

@@ -4,6 +4,7 @@ import type { PlayerAwardType } from '../../../types/CareerPlayer';
 import { computePlayerMilestones, nextPlayerMilestones } from '../../../utils/playerMilestones';
 import styles from '../../Dashboard/Dashboard.module.css';
 import extra from './PlayerTrophies.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 const TYPE_LABELS: Record<PlayerAwardType, string> = {
   title: 'Título de clube',
@@ -56,13 +57,13 @@ export default function PlayerTrophies() {
         <div className={extra.milestoneGrid}>
           {achieved.map(m => (
             <div key={m.id} className={`${extra.milestoneBadge} ${extra.milestoneBadgeAchieved}`}>
-              <span className={extra.milestoneIcon}>🏅</span>
+              <span className={extra.milestoneIcon}><Icon name="medal" /></span>
               <span className={extra.milestoneLabel}>{m.label}</span>
             </div>
           ))}
           {upcoming.map(m => (
             <div key={m.id} className={extra.milestoneBadge}>
-              <span className={extra.milestoneIcon}>🔒</span>
+              <span className={extra.milestoneIcon}><Icon name="lock" /></span>
               <span className={extra.milestoneLabel}>{m.label}</span>
               <span className={extra.milestoneProgress}>{m.current}/{m.target}</span>
             </div>

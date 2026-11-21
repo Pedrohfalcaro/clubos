@@ -3,7 +3,7 @@ import styles from './CollapsibleEventBlock.module.css';
 interface CollapsibleEventBlockProps {
   isComplete: boolean;
   expanded: boolean;
-  summary: string;
+  summary: React.ReactNode;
   onEdit: () => void;
   onRemove?: () => void;
   children: React.ReactNode;

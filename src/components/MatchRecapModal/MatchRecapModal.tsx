@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Match } from '../../types/Match';
 import type { Player } from '../../types/Player';
-import { locationIcon } from '../../utils/calendarHelpers';
+import LocationIcon from '../Icon/LocationIcon';
 import { POSITION_LABELS, ratingColor } from '../../utils/matchEvents';
 import { getHomeAway, locationLabel } from '../../utils/matchStats';
 import {
@@ -10,6 +10,7 @@ import {
   resultLetter,
 } from '../../utils/matchTimeline';
 import styles from './MatchRecapModal.module.css';
+import Icon from '../Icon/Icon';
 
 interface MatchRecapModalProps {
   open: boolean;
@@ -87,7 +88,7 @@ export default function MatchRecapModal({
             {teamName ? `${teamName} × ${match.opponent}` : match.opponent}
           </h2>
           <p className={styles.meta}>
-            <span>{locationIcon(match.location)} {locationLabel(match.location)}</span>
+            <span><LocationIcon location={match.location} /> {locationLabel(match.location)}</span>
             <span>·</span>
             <span>
               {new Date(match.date + 'T12:00:00').toLocaleDateString('pt-BR', {
@@ -130,7 +131,7 @@ export default function MatchRecapModal({
                     <div className={`${styles.dualCell} ${styles.dualLeft}`}>
                       {ev.pitchSide === 'home' && (
                         <div className={styles.dualEvent}>
-                          <span className={styles.dualIcon}>{ev.icon}</span>
+                          <span className={styles.dualIcon}><Icon name={ev.icon} /></span>
                           <div className={styles.dualText}>
                             <p className={styles.tlName}>{ev.title}</p>
                             {ev.assist && <p className={styles.tlAssist}>{ev.assist}</p>}
@@ -142,7 +143,7 @@ export default function MatchRecapModal({
                     <div className={`${styles.dualCell} ${styles.dualRight}`}>
                       {ev.pitchSide === 'away' && (
                         <div className={styles.dualEvent}>
-                          <span className={styles.dualIcon}>{ev.icon}</span>
+                          <span className={styles.dualIcon}><Icon name={ev.icon} /></span>
                           <div className={styles.dualText}>
                             <p className={styles.tlName}>{ev.title}</p>
                             {ev.assist && <p className={styles.tlAssist}>{ev.assist}</p>}
@@ -206,7 +207,7 @@ export default function MatchRecapModal({
                     </span>
                     <span className={nameClass}>
                       {r.name}
-                      {isMotm ? ' ★' : ''}
+                      {isMotm && <> <Icon name="star" /></>}
                       {isWorst ? ' ↓' : ''}
                     </span>
                     <span className={styles.ratingPos}>

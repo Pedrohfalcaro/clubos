@@ -4,6 +4,7 @@ import MinuteInput from '../../../../components/MinuteInput/MinuteInput';
 import { defaultMinute } from '../../../../utils/matchEvents';
 import stepStyles from '../../../MatchPlay/steps/steps.module.css';
 import extra from '../PlayerMatchPlay.module.css';
+import Icon from '../../../../components/Icon/Icon';
 
 interface ScorerOption {
   id: string;
@@ -69,7 +70,7 @@ export default function PlayerGoalsStep({
                     <option value="">Quem marcou...</option>
                     {scorerOptions.map(o => (
                       <option key={o.id} value={o.id} style={o.gold ? { color: '#d4af37', fontWeight: 700 } : undefined}>
-                        {o.gold ? '★ ' : ''}{o.name}
+                        {o.gold && <><Icon name="star" /> </>}{o.name}
                       </option>
                     ))}
                   </select>
@@ -84,7 +85,7 @@ export default function PlayerGoalsStep({
                     <option value="">Sem assistência</option>
                     {assistOptions.map(o => (
                       <option key={o.id} value={o.id} style={o.gold ? { color: '#d4af37', fontWeight: 700 } : undefined}>
-                        {o.gold ? '★ ' : ''}{o.name}
+                        {o.gold && <><Icon name="star" /> </>}{o.name}
                       </option>
                     ))}
                   </select>

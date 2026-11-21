@@ -8,6 +8,7 @@ import { dayInWindow, windowTotalDays, isDateWithinWindow } from '../../../utils
 import { aggregateCallUpOverview } from '../../../utils/nationalStats';
 import { findNationalDeconvocationOpportunity } from '../../../pulse/nationalEvents';
 import styles from './NationalDashboard.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 export default function NationalDashboard() {
   const { state, resolveNationalDeconvocation } = useGame();
@@ -205,19 +206,19 @@ export default function NationalDashboard() {
 
       <div className={styles.grid}>
         <button type="button" className={styles.card} onClick={() => navigate('/national/windows')}>
-          <span className={styles.cardIcon}>📅</span>
+          <span className={styles.cardIcon}><Icon name="calendar" /></span>
           <p className={styles.cardTitle}>Datas FIFA</p>
           <p className={styles.cardValue}>{nationalTeam.windows.length}</p>
           <p className={styles.cardHint}>janelas cadastradas</p>
         </button>
         <button type="button" className={styles.card} onClick={() => navigate('/national/players')}>
-          <span className={styles.cardIcon}>👥</span>
+          <span className={styles.cardIcon}><Icon name="users" /></span>
           <p className={styles.cardTitle}>Base de Jogadores</p>
           <p className={styles.cardValue}>{nationalTeam.talentPool.length}</p>
           <p className={styles.cardHint}>atletas na base</p>
         </button>
         <button type="button" className={styles.card} onClick={() => navigate('/national/history')}>
-          <span className={styles.cardIcon}>📊</span>
+          <span className={styles.cardIcon}><Icon name="chart" /></span>
           <p className={styles.cardTitle}>Histórico</p>
           <p className={styles.cardValue}>
             {nationalTeam.windows.flatMap(w => w.games).filter(g => g.played).length}
@@ -225,7 +226,7 @@ export default function NationalDashboard() {
           <p className={styles.cardHint}>jogos disputados</p>
         </button>
         <button type="button" className={styles.card} onClick={() => navigate('/national/board')}>
-          <span className={styles.cardIcon}>🏛️</span>
+          <span className={styles.cardIcon}><Icon name="landmark" /></span>
           <p className={styles.cardTitle}>Diretoria</p>
           <p className={styles.cardValue}>{nationalTeam.goals.length}</p>
           <p className={styles.cardHint}>metas da federação</p>

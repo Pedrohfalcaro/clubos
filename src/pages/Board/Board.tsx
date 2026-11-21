@@ -22,29 +22,30 @@ import {
   type SeasonImportError,
 } from '../../utils/seasonImport';
 import styles from './Board.module.css';
+import Icon, { type IconName } from '../../components/Icon/Icon';
 
 type Tab = 'confidence' | 'goals' | 'club' | 'season' | 'livelife';
 
 /** Metas com alvo numérico digitado à mão — as ligadas a competição usam o GoalSetupModal. */
-const MANUAL_GOAL_KINDS: { kind: BoardGoalKind; label: string; icon: string; unit: string }[] = [
-  { kind: 'dont_spend_over', label: 'Não gastar mais que', icon: '💸', unit: 'R$' },
-  { kind: 'sell_players', label: 'Vender jogadores', icon: '↗', unit: 'jogadores' },
-  { kind: 'sign_players', label: 'Contratar jogadores', icon: '↘', unit: 'jogadores' },
-  { kind: 'wage_bill_cap', label: 'Folha máxima', icon: '📋', unit: 'R$ / mês' },
-  { kind: 'reduce_debt', label: 'Reduzir dívida do clube', icon: '📉', unit: 'R$ restantes' },
-  { kind: 'positive_balance', label: 'Caixa mínimo', icon: '🏦', unit: 'R$' },
+const MANUAL_GOAL_KINDS: { kind: BoardGoalKind; label: string; unit: string }[] = [
+  { kind: 'dont_spend_over', label: 'Não gastar mais que', unit: 'R$' },
+  { kind: 'sell_players', label: 'Vender jogadores', unit: 'jogadores' },
+  { kind: 'sign_players', label: 'Contratar jogadores', unit: 'jogadores' },
+  { kind: 'wage_bill_cap', label: 'Folha máxima', unit: 'R$ / mês' },
+  { kind: 'reduce_debt', label: 'Reduzir dívida do clube', unit: 'R$ restantes' },
+  { kind: 'positive_balance', label: 'Caixa mínimo', unit: 'R$' },
 ];
 
-const GOAL_ICONS: Record<BoardGoalKind, string> = {
-  league_position: '🏆',
-  cup_stage: '🥈',
-  win_competition: '🥇',
-  dont_spend_over: '💸',
-  sell_players: '↗',
-  sign_players: '↘',
-  wage_bill_cap: '📋',
-  reduce_debt: '📉',
-  positive_balance: '🏦',
+const GOAL_ICONS: Record<BoardGoalKind, IconName> = {
+  league_position: 'trophy',
+  cup_stage: 'medal',
+  win_competition: 'trophy',
+  dont_spend_over: 'banknote',
+  sell_players: 'transfer',
+  sign_players: 'users',
+  wage_bill_cap: 'clipboard',
+  reduce_debt: 'trending_down',
+  positive_balance: 'landmark',
 };
 
 const GOAL_LABELS: Record<BoardGoalKind, string> = {
@@ -65,8 +66,8 @@ const STATUS_LABELS = {
   crisis: 'Crise',
 };
 
-function goalKindIcon(kind: BoardGoalKind): string {
-  return GOAL_ICONS[kind] ?? '◎';
+function goalKindIcon(kind: BoardGoalKind): IconName {
+  return GOAL_ICONS[kind] ?? 'clipboard';
 }
 
 function goalKindLabel(kind: BoardGoalKind): string {
@@ -841,7 +842,7 @@ export default function Board() {
                   className={`${styles.checkItem} ${item.ok ? styles.checkOk : styles.checkPending}`}
                 >
                   <div className={styles.checkText}>
-                    <strong>{item.ok ? '✓' : '!'} {item.title}</strong>
+                    <strong><Icon name={item.ok ? 'check' : 'alert'} /> {item.title}</strong>
                     <span>{item.detail}</span>
                   </div>
                   {!item.ok && (
@@ -1103,7 +1104,7 @@ export default function Board() {
                   className={`${styles.checkItem} ${item.ok ? styles.checkOk : styles.checkPending}`}
                 >
                   <div className={styles.checkText}>
-                    <strong>{item.ok ? '✓' : '!'} {item.title}</strong>
+                    <strong><Icon name={item.ok ? 'check' : 'alert'} /> {item.title}</strong>
                     <span>{item.detail}</span>
                   </div>
                 </li>
@@ -1176,7 +1177,7 @@ export default function Board() {
                 onChange={e => setGoalKind(e.target.value as BoardGoalKind)}
               >
                 {MANUAL_GOAL_KINDS.map(g => (
-                  <option key={g.kind} value={g.kind}>{g.icon} {g.label}</option>
+                  <option key={g.kind} value={g.kind}>{g.label}</option>
                 ))}
               </select>
             </div>
@@ -1347,7 +1348,7 @@ function GoalCard({
   return (
     <div className={`${styles.goalCard} ${cardClass}`}>
       <div className={styles.goalTop}>
-        <span className={styles.goalIcon}>{goalKindIcon(goal.kind)}</span>
+        <span className={styles.goalIcon}><Icon name={goalKindIcon(goal.kind)} /></span>
         <div className={styles.goalBody}>
           <span className={styles.goalName}>{goal.label}</span>
           <span className={styles.goalProgress}>{progressText}</span>
@@ -1370,8 +1371,8 @@ function GoalCard({
 
       {goal.status === 'active' && (
         <div className={styles.goalActions}>
-          <button className={styles.goalActionDone} onClick={onMarkDone}>✓ Concluída</button>
-          <button className={styles.goalActionFailed} onClick={onMarkFailed}>✕ Não concluída</button>
+          <button className={styles.goalActionDone} onClick={onMarkDone}><Icon name="check" /> Concluída</button>
+          <button className={styles.goalActionFailed} onClick={onMarkFailed}><Icon name="close" /> Não concluída</button>
         </div>
       )}
 

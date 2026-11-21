@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MinuteInput from '../../components/MinuteInput/MinuteInput';
 import SearchableSelect from '../../components/SearchableSelect/SearchableSelect';
 import SubstitutionModal from '../../components/SubstitutionModal/SubstitutionModal';
@@ -20,6 +20,7 @@ import { getFieldPlayerIds, getPermanentlyOutIds, isPlayerOnField } from '../../
 import { addDaysIso } from '../../livelife';
 import { useGame } from '../../context/GameContext';
 import styles from './MatchResultStep.module.css';
+import Icon from '../../components/Icon/Icon';
 
 interface MatchResultStepProps {
   teamName: string;
@@ -58,14 +59,18 @@ function isTeamGoalComplete(g: TeamGoalEntry): boolean {
   return g.type === 'own' ? !!g.opponentScorerName?.trim() : !!g.playerId;
 }
 
-function teamGoalSummary(g: TeamGoalEntry, players: Player[]): string {
+function teamGoalSummary(g: TeamGoalEntry, players: Player[]): ReactNode {
   const min = formatMinute(g.minute);
   if (g.type === 'own') return `${min} · GC ${g.opponentScorerName}`;
   const scorer = players.find(p => p.id === g.playerId)?.name ?? '—';
   const name = g.isPenalty ? `${scorer} (P)` : scorer;
-  const icon = g.isPenalty ? '🎯' : '⚽';
   const assist = g.assistPlayerId ? players.find(p => p.id === g.assistPlayerId)?.name : null;
-  return assist ? `${min} · ${icon} ${name} (${assist})` : `${min} · ${icon} ${name}`;
+  return (
+    <>
+      {min} · <Icon name={g.isPenalty ? 'penalty' : 'goal'} /> {name}
+      {assist ? ` (${assist})` : ''}
+    </>
+  );
 }
 
 export default function MatchResultStep(props: MatchResultStepProps) {
@@ -313,21 +318,21 @@ export default function MatchResultStep(props: MatchResultStepProps) {
                   className={`${styles.typeChip} ${g.type === 'team' && !g.isPenalty ? styles.typeChipOn : ''}`}
                   onClick={() => updateGoal(i, { type: 'team', isPenalty: false, opponentScorerName: '' })}
                 >
-                  ⚽ Gol
+                  <Icon name="goal" /> Gol
                 </button>
                 <button
                   type="button"
                   className={`${styles.typeChip} ${styles.typeChipPenalty} ${g.type === 'team' && g.isPenalty ? styles.typeChipOn : ''}`}
                   onClick={() => updateGoal(i, { type: 'team', isPenalty: true, opponentScorerName: '' })}
                 >
-                  🎯 Pênalti
+                  <Icon name="penalty" /> Pênalti
                 </button>
                 <button
                   type="button"
                   className={`${styles.typeChip} ${styles.typeChipOwn} ${g.type === 'own' ? styles.typeChipOn : ''}`}
                   onClick={() => updateGoal(i, { type: 'own', isPenalty: false, playerId: '' })}
                 >
-                  🔴 Contra
+                  <Icon name="own_goal" /> Contra
                 </button>
               </div>
               <div className={styles.fieldRow}>
@@ -369,7 +374,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
       <div className={styles.cardSection}>
         {teamCards.map(card => {
           const complete = !!card.playerId;
-          const summary = `${formatMinute(card.minute)} · ${card.type === 'yellow' ? '🟨' : '🟥'} ${card.playerName || '—'}`;
+          const summary = <>{formatMinute(card.minute)} · <Icon name={card.type === 'yellow' ? 'yellow_card' : 'red_card'} /> {card.playerName || '—'}</>;
           return (
             <CollapsibleEventBlock
               key={card.id}
@@ -383,7 +388,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
                 <div className={styles.minuteRow}>
                   <span className={styles.fieldLabel}>Minuto</span>
                   <span className={card.type === 'yellow' ? styles.cardIconY : styles.cardIconR}>
-                    {card.type === 'yellow' ? '🟨' : '🟥'}
+                    <Icon name={card.type === 'yellow' ? 'yellow_card' : 'red_card'} />
                   </span>
                   <MinuteInput value={card.minute} onChange={m => updateCard(card.id, { minute: m })} />
                 </div>
@@ -398,14 +403,14 @@ export default function MatchResultStep(props: MatchResultStepProps) {
           );
         })}
         <div className={styles.cardBtns}>
-          <button type="button" className={styles.yellowBtn} onClick={() => addCard('yellow')}>🟨 Amarelo</button>
-          <button type="button" className={styles.redBtn} onClick={() => addCard('red')}>🟥 Vermelho</button>
+          <button type="button" className={styles.yellowBtn} onClick={() => addCard('yellow')}><Icon name="yellow_card" /> Amarelo</button>
+          <button type="button" className={styles.redBtn} onClick={() => addCard('red')}><Icon name="red_card" /> Vermelho</button>
         </div>
       </div>
 
       {teamSubs.map(sub => {
         const complete = true;
-        const summary = `${formatMinute(sub.minute)} · 🔼 ${sub.playerInName} · 🔽 ${sub.playerOutName}`;
+        const summary = <>{formatMinute(sub.minute)} · <Icon name="sub_in" /> {sub.playerInName} · <Icon name="sub_out" /> {sub.playerOutName}</>;
         return (
           <CollapsibleEventBlock
             key={sub.id}
@@ -431,7 +436,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
       })}
 
       <button type="button" className={styles.subBtn} onClick={() => setVoluntarySubOpen(true)}>
-        🔄 Substituição
+        <Icon name="sub" /> Substituição
       </button>
 
       {onInjuriesChange && (
@@ -542,7 +547,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
       {opponentGoals.map((g, i) => {
         const complete = !!g.scorerName.trim();
         const assist = g.assistName ? ` (${g.assistName})` : '';
-        const summary = `${formatMinute(g.minute)} · ⚽ ${g.scorerName || '—'}${assist}`;
+        const summary = <>{formatMinute(g.minute)} · <Icon name="goal" /> {g.scorerName || '—'}{assist}</>;
         return (
           <CollapsibleEventBlock
             key={g.id}
@@ -578,7 +583,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
 
       {opponentCards.map(card => {
         const complete = !!card.playerName.trim();
-        const summary = `${formatMinute(card.minute)} · ${card.type === 'yellow' ? '🟨' : '🟥'} ${card.playerName || '—'}`;
+        const summary = <>{formatMinute(card.minute)} · <Icon name={card.type === 'yellow' ? 'yellow_card' : 'red_card'} /> {card.playerName || '—'}</>;
         return (
           <CollapsibleEventBlock
             key={card.id}
@@ -592,7 +597,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
               <div className={styles.minuteRow}>
                 <span className={styles.fieldLabel}>Minuto</span>
                 <span className={card.type === 'yellow' ? styles.cardIconY : styles.cardIconR}>
-                  {card.type === 'yellow' ? '🟨' : '🟥'}
+                  <Icon name={card.type === 'yellow' ? 'yellow_card' : 'red_card'} />
                 </span>
                 <MinuteInput value={card.minute} onChange={m => onOpponentCardsChange(opponentCards.map(c => c.id === card.id ? { ...c, minute: m } : c))} />
               </div>
@@ -616,7 +621,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
             setExpandedIds(prev => new Set(prev).add(id));
           }}
         >
-          🟨 Amarelo
+          <Icon name="yellow_card" /> Amarelo
         </button>
         <button
           type="button"
@@ -627,13 +632,13 @@ export default function MatchResultStep(props: MatchResultStepProps) {
             setExpandedIds(prev => new Set(prev).add(id));
           }}
         >
-          🟥 Vermelho
+          <Icon name="red_card" /> Vermelho
         </button>
       </div>
 
       {opponentSubs.map((s, i) => {
         const complete = !!(s.playerIn.trim() && s.playerOut.trim());
-        const summary = `${formatMinute(s.minute)} · 🔼 ${s.playerIn || '—'} · 🔽 ${s.playerOut || '—'}`;
+        const summary = <>{formatMinute(s.minute)} · <Icon name="sub_in" /> {s.playerIn || '—'} · <Icon name="sub_out" /> {s.playerOut || '—'}</>;
         return (
           <CollapsibleEventBlock
             key={s.id}
@@ -663,7 +668,7 @@ export default function MatchResultStep(props: MatchResultStepProps) {
           setExpandedIds(prev => new Set(prev).add(id));
         }}
       >
-        🔄 Substituição
+        <Icon name="sub" /> Substituição
       </button>
     </div>
   );

@@ -7,12 +7,12 @@ import type { Match } from '../../../types/Match';
 import {
   competitionLabel,
   getInitialCalendarDate,
-  locationIcon,
   shortLocation,
 } from '../../../utils/calendarHelpers';
 import { competitionNames, resolveCompetitionColor } from '../../../utils/competitions';
 import { resultLetter } from '../../../utils/matchTimeline';
 import styles from '../../Calendar/Calendar.module.css';
+import LocationIcon from '../../../components/Icon/LocationIcon';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTHS = [
@@ -150,7 +150,7 @@ export default function PlayerCalendar() {
                         {competitionLabel(comps, m.competition)}
                       </span>
                       <span className={styles.matchLoc}>
-                        {locationIcon(m.location)} {shortLocation(m.location)}
+                        <LocationIcon location={m.location} /> {shortLocation(m.location)}
                       </span>
                       <span className={styles.matchOpp}>{m.opponent}</span>
                       {done ? (

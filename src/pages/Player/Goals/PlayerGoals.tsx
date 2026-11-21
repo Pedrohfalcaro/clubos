@@ -10,6 +10,7 @@ import {
 import shared from '../PlayerShared.module.css';
 import styles from '../../Dashboard/Dashboard.module.css';
 import extra from './PlayerGoals.module.css';
+import Icon from '../../../components/Icon/Icon';
 
 const MONTH_NAMES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -156,7 +157,7 @@ export default function PlayerGoals() {
                 {currentGoal.ratingTarget != null && (
                   <p className={extra.progressText}>
                     Nota média: {progress.avgRating != null ? progress.avgRating.toFixed(1) : '—'} / {currentGoal.ratingTarget.toFixed(1)}
-                    {progress.metRating ? ' ✓' : ''}
+                    {progress.metRating && <> <Icon name="check" /></>}
                   </p>
                 )}
               </div>
