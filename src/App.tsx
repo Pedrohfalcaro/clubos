@@ -15,6 +15,7 @@ import PlayerCreate from './pages/PlayerSetup/PlayerCreate';
 import PlayerClubSetup from './pages/PlayerSetup/PlayerClubSetup';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Squad from './pages/Squad/Squad';
+import TeamData from './pages/TeamData/TeamData';
 import MatchRegistration from './pages/Matches/Matches';
 import Calendar from './pages/Calendar/Calendar';
 import Tactics from './pages/Tactics/Tactics';
@@ -116,6 +117,7 @@ function CoachRoutes() {
         <Route path="/under/treinamento" element={<Navigate to="/training" replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/squad" element={<Squad />} />
+        <Route path="/dados" element={<TeamData />} />
         <Route path="/matches" element={<MatchRegistration />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/tactics" element={<Tactics />} />

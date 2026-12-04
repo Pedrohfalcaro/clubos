@@ -11,6 +11,7 @@ import type {
   OpponentCardEntry,
   OpponentSubEntry,
   TeamInjuryEntry,
+  MatchStats,
 } from '../../types/Match';
 import type {
   FormationKey,
@@ -48,6 +49,9 @@ import OpponentGoalsStep from './steps/OpponentGoalsStep';
 import PathChoiceStep from './steps/PathChoiceStep';
 import EventsStep from './steps/EventsStep';
 import MatchRecapStep from './steps/MatchRecapStep';
+import MatchStatsStep from './steps/MatchStatsStep';
+import MatchStatsComparison from '../../components/MatchStats/MatchStatsComparison';
+import { autoMatchNumbers, cleanMatchStats } from '../../utils/matchDetailStats';
 import styles from './MatchPlay.module.css';
 
 type Step =
@@ -58,6 +62,7 @@ type Step =
   | 'opponentGoals'
   | 'events'
   | 'ratings'
+  | 'stats'
   | 'recap';
 
 const STEP_ORDER: Step[] = [
@@ -68,6 +73,7 @@ const STEP_ORDER: Step[] = [
   'opponentGoals',
   'events',
   'ratings',
+  'stats',
   'recap',
 ];
 
@@ -87,6 +93,8 @@ function stepLabel(step: Step): string {
       return 'Incidências';
     case 'ratings':
       return 'Notas';
+    case 'stats':
+      return 'Dados';
     case 'recap':
       return 'Resumo';
   }
@@ -184,9 +192,18 @@ export default function MatchPlay() {
     () => (match?.substitutions ?? []).filter(s => s.side === 'team'),
   );
   const [injuries, setInjuries] = useState<TeamInjuryEntry[]>(() => match?.injuries ?? []);
-  const [opponentGoals, setOpponentGoals] = useState<OpponentGoalEntry[]>([]);
-  const [opponentCards, setOpponentCards] = useState<OpponentCardEntry[]>([]);
-  const [opponentSubs, setOpponentSubs] = useState<OpponentSubEntry[]>([]);
+  const [opponentGoals, setOpponentGoals] = useState<OpponentGoalEntry[]>(
+    () => match?.opponentGoals ?? [],
+  );
+  const [opponentCards, setOpponentCards] = useState<OpponentCardEntry[]>(
+    () => match?.opponentCards ?? [],
+  );
+  const [opponentSubs, setOpponentSubs] = useState<OpponentSubEntry[]>(
+    () => match?.opponentSubs ?? [],
+  );
+  const [matchStats, setMatchStats] = useState<MatchStats>(
+    () => match?.stats ?? { team: {}, opponent: {} },
+  );
   const [liveMode, setLiveMode] = useState(false);
 
   const [ratings, setRatings] = useState<Record<string, number | null>>(() => {
@@ -308,6 +325,7 @@ export default function MatchPlay() {
       playerRatings: buildRatingsArray(ratings),
       motmPlayerId: motmPlayerId ?? undefined,
       worstPlayerId: worstPlayerId ?? undefined,
+      stats: cleanMatchStats(matchStats),
     };
 
     if (isEdit) {
@@ -330,7 +348,7 @@ export default function MatchPlay() {
     if (step === 'teamGoals') return isTeamGoalsValid(goalsFor, teamGoals);
     if (step === 'opponentGoals') return isOpponentGoalsValid(goalsAgainst, opponentGoals);
     if (step === 'events') return areInjuriesValid(injuries);
-    if (step === 'ratings' || step === 'recap') return areInjuriesValid(injuries);
+    if (step === 'ratings' || step === 'stats' || step === 'recap') return areInjuriesValid(injuries);
     return true;
   }
 
@@ -343,7 +361,8 @@ export default function MatchPlay() {
     else if (step === 'teamGoals') goAfterTeamGoals();
     else if (step === 'opponentGoals') setStep('events');
     else if (step === 'events') setStep('ratings');
-    else if (step === 'ratings') setStep('recap');
+    else if (step === 'ratings') setStep('stats');
+    else if (step === 'stats') setStep('recap');
     else if (step === 'recap') handleFinish();
   }
 
@@ -358,7 +377,22 @@ export default function MatchPlay() {
       else if (goalsFor > 0) setStep('teamGoals');
       else setStep('score');
     } else if (step === 'ratings') setStep(liveMode ? 'score' : 'events');
-    else if (step === 'recap') setStep('ratings');
+    else if (step === 'stats') setStep('ratings');
+    else if (step === 'recap') setStep('stats');
+  }
+
+  function autoNumbers() {
+    return autoMatchNumbers({
+      goalsFor,
+      goalsAgainst,
+      goals: buildGoalEvents(teamGoals, players),
+      assists: buildAssistEvents(teamGoals, players),
+      cards: buildCardEvents(teamCards),
+      opponentGoals,
+      opponentCards,
+      opponentSubs,
+      substitutions: teamSubs,
+    });
   }
 
   const visibleDots = STEP_ORDER.filter(s => {
@@ -604,6 +638,18 @@ export default function MatchPlay() {
         </section>
       )}
 
+      {step === 'stats' && (
+        <section className={styles.section}>
+          <MatchStatsStep
+            teamName={teamName}
+            opponentName={match.opponent}
+            stats={matchStats}
+            onChange={setMatchStats}
+            auto={autoNumbers()}
+          />
+        </section>
+      )}
+
       {step === 'recap' && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Resumo da partida</h2>
@@ -625,6 +671,14 @@ export default function MatchPlay() {
             opponentCards={opponentCards}
             opponentSubs={opponentSubs}
           />
+          {cleanMatchStats(matchStats) && (
+            <MatchStatsComparison
+              teamName={teamName}
+              opponentName={match.opponent}
+              stats={matchStats}
+              auto={autoNumbers()}
+            />
+          )}
         </section>
       )}
 
@@ -639,11 +693,11 @@ export default function MatchPlay() {
             disabled={!canContinue()}
             onClick={handleNext}
           >
-            {step === 'recap'
-              ? isEdit
-                ? 'Salvar e continuar'
-                : 'Continuar'
-              : 'Continuar'}
+            {step === 'recap' && isEdit
+              ? 'Salvar e continuar'
+              : step === 'stats' && !cleanMatchStats(matchStats)
+                ? 'Pular etapa'
+                : 'Continuar'}
           </button>
         </div>
       )}

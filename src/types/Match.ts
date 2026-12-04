@@ -70,6 +70,27 @@ export interface PlayerMatchRating {
   rating: number | null;
 }
 
+/** Números de um lado da partida. Tudo opcional: só o que o usuário informar. */
+export interface MatchSideStats {
+  shots?: number;
+  shotsOnTarget?: number;
+  fouls?: number;
+  corners?: number;
+  offsides?: number;
+  passes?: number;
+  /** Precisão de passe, em % (0–100). */
+  passAccuracy?: number;
+  tackles?: number;
+  saves?: number;
+}
+
+export interface MatchStats {
+  /** Posse de bola do meu time, em % — a do adversário é o complemento. */
+  possession?: number;
+  team: MatchSideStats;
+  opponent: MatchSideStats;
+}
+
 export type MatchLocation = 'home' | 'away' | 'neutral';
 export type MatchResult = 'win' | 'draw' | 'loss';
 export type MatchStatus = 'scheduled' | 'completed';
@@ -179,6 +200,8 @@ export interface Match {
   season?: number;
   /** Tipo/importância da partida (manchetes ClubOSocial). */
   significance?: MatchSignificance;
+  /** Dados da partida (posse, finalizações...) — etapa opcional do registro. */
+  stats?: MatchStats;
 }
 
 export interface ScheduleMatchInput {
@@ -208,4 +231,5 @@ export interface CompleteMatchInput {
   playerRatings?: PlayerMatchRating[];
   motmPlayerId?: string;
   worstPlayerId?: string;
+  stats?: MatchStats;
 }

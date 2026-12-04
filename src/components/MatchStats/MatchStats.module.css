@@ -1,0 +1,107 @@
+/* Par validado para fundo escuro: nós = azul, adversário = laranja */
+.card {
+  --us: #338ced;
+  --them: #e76624;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sides {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.sideName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dotUs,
+.dotThem {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  background: var(--us, #338ced);
+}
+
+.dotThem {
+  background: var(--them, #e76624);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rowHead {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowHead strong:last-child {
+  text-align: right;
+}
+
+.rowLabel {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+.track {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.trackLeft {
+  justify-content: flex-end;
+}
+
+.fillUs,
+.fillThem {
+  height: 100%;
+  background: var(--us, #338ced);
+  border-radius: 4px 0 0 4px;
+  transition: width 0.25s ease;
+}
+
+.fillThem {
+  background: var(--them, #e76624);
+  border-radius: 0 4px 4px 0;
+}

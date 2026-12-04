@@ -11,6 +11,8 @@ import {
 } from '../../utils/matchTimeline';
 import styles from './MatchRecapModal.module.css';
 import Icon from '../Icon/Icon';
+import MatchStatsComparison from '../MatchStats/MatchStatsComparison';
+import { autoMatchNumbers } from '../../utils/matchDetailStats';
 
 interface MatchRecapModalProps {
   open: boolean;
@@ -157,6 +159,17 @@ export default function MatchRecapModal({
             </div>
           )}
         </section>
+
+        {match.stats && (
+          <section className={styles.ratingsSection}>
+            <MatchStatsComparison
+              teamName={teamName ?? 'Nós'}
+              opponentName={match.opponent}
+              stats={match.stats}
+              auto={autoMatchNumbers(match)}
+            />
+          </section>
+        )}
 
         {match.playerPerformance && ratings.length === 0 && (
           <section className={styles.ratingsSection}>

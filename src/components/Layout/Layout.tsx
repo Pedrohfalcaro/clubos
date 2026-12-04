@@ -36,6 +36,7 @@ const NAV_GROUPS: NavGroup[] = [
     icon: 'landmark',
     items: [
       { to: '/squad', label: 'Elenco' },
+      { to: '/dados', label: 'Dados do time' },
       { to: '/tactics', label: 'Tática' },
       { to: '/training', label: 'Treinamento' },
       { to: '/transferencias', label: 'Transferências' },
