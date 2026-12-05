@@ -1,6 +1,4 @@
 .page {
-  --us: #338ced;
-  --them: #e76624;
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
@@ -171,20 +169,47 @@ button.highlight:hover { border-color: var(--accent-border); }
 .barUs,
 .barThem { flex: 1; max-width: 18px; background: var(--us); border-radius: 4px 4px 0 0; }
 .barThem { background: var(--them); }
+.barSoft { flex: 1; max-width: 18px; border-radius: 4px 4px 0 0; background: var(--us); opacity: 0.4; }
+.dotSoft { background: var(--us); opacity: 0.4; }
+.rankThem .rankTrack div { background: var(--them); }
 .xAxis { display: flex; margin-left: 30px; font-size: 10px; }
 .xAxis span { flex: 1; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
-
-.gridLine { stroke: var(--border); stroke-width: 1; }
-.refLine { stroke: #5b5970; stroke-width: 1; }
-.cross { stroke: #8b8a93; stroke-width: 1; }
-.area { fill: var(--us); opacity: 0.1; }
-.line { fill: none; stroke: var(--us); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.marker { fill: var(--us); stroke: var(--card-bg); stroke-width: 2; }
-.tick { fill: var(--text); font-size: 11px; }
-.endLabel { fill: var(--text-h); font-size: 12px; font-weight: 700; }
 
 @media (max-width: 640px) {
   .page { padding: 16px; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .heroMain strong { font-size: 48px; }
 }
+
+.headerText { flex: 1; min-width: 0; }
+.exportBtn {
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: var(--accent-contrast, #fff);
+  font-weight: 700;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+.exportBtn:disabled { opacity: 0.6; cursor: wait; }
+.error { color: var(--danger); font-size: 13px; }
+.colors { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-left: auto; font-size: 13px; color: var(--text-h); }
+.colors label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.colors input {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.colors .more { align-self: auto; }
+
+/* Largura fixa durante a exportação: o PDF sai igual no celular e no computador */
+.page.exporting { width: 1100px; max-width: none; flex-shrink: 0; margin: 0; padding: 0; }
+.exporting .readout,
+.exporting .more { display: none; }
+.exporting .header { padding: 8px 4px; }
+
+.exporting .link { text-decoration: none; }

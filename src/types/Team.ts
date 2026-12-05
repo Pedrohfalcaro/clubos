@@ -34,6 +34,8 @@ export interface Team {
   /** Kit / brand colors */
   primaryColor?: string;
   secondaryColor?: string;
+  /** Cores dos gráficos de dados; vazio = principal (nós) e secundária (adversário). */
+  dataColors?: { us?: string; them?: string };
   /** Uniformes (1º, 2º e opcionalmente 3º) — independentes das cores do clube. */
   kits?: Kit[];
   /** Uniforme escolhido para a escalação/tática (id de `kits`); vazio = o 1º. */

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MatchRecapModal from '../../components/MatchRecapModal/MatchRecapModal';
+import MatchComplementModal from '../../components/MatchComplementModal/MatchComplementModal';
 import MatchScheduleModal from '../../components/MatchScheduleModal/MatchScheduleModal';
 import { useGame } from '../../context/GameContext';
 import type { Match } from '../../types/Match';
 import { competitionNames } from '../../utils/competitions';
 import { matchSignificanceLabel } from '../../types/Match';
 import { getHomeAway, locationLabel, currentSeasonCompletedMatches } from '../../utils/matchStats';
+import { missingDetailsLabel } from '../../utils/matchDetailStats';
 import styles from './Matches.module.css';
 import Icon from '../../components/Icon/Icon';
 
@@ -25,6 +27,7 @@ export default function MatchRegistration() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMatch, setEditingMatch] = useState<Match | null>(null);
   const [recapMatch, setRecapMatch] = useState<Match | null>(null);
+  const [complementId, setComplementId] = useState<string | null>(null);
 
   const scheduled = state.matches
     .filter(m => m.status === 'scheduled')
@@ -93,7 +96,17 @@ export default function MatchRegistration() {
         initialDate={state.currentDate ?? undefined}
       />
 
+      <MatchComplementModal matchId={complementId} onClose={() => setComplementId(null)} />
+
       <MatchRecapModal
+        onComplement={
+          recapMatch
+            ? () => {
+                setComplementId(recapMatch.id);
+                setRecapMatch(null);
+              }
+            : undefined
+        }
         open={!!recapMatch}
         match={recapMatch}
         players={state.players}
@@ -188,9 +201,18 @@ export default function MatchRegistration() {
                       </span>
                     )}
                   </div>
-                  <div className={styles.matchActions} onClick={e => e.stopPropagation()}>
+                  <div
+                    className={styles.matchActions}
+                    onClick={e => e.stopPropagation()}
+                    onKeyDown={e => e.stopPropagation()}
+                  >
+                    {missingDetailsLabel(match) && (
+                      <button type="button" className={styles.addBtn} onClick={() => setComplementId(match.id)}>
+                        + {missingDetailsLabel(match)}
+                      </button>
+                    )}
                     <button type="button" className={styles.editBtn} onClick={() => openEditMeta(match)}>
-                      Dados
+                      Informações
                     </button>
                     <button type="button" className={styles.playBtn} onClick={() => setRecapMatch(match)}>
                       Resumo

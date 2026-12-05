@@ -131,6 +131,15 @@ export function cleanMatchStats(stats: MatchStats): MatchStats | undefined {
   };
 }
 
+/** Rótulo do botão para completar o que faltou; `null` quando não falta nada. */
+export function missingDetailsLabel(m: Match): string | null {
+  const noRatings = !m.playerRatings?.length;
+  if (!m.stats && noRatings) return 'Adicionar dados e notas';
+  if (!m.stats) return 'Adicionar dados';
+  if (noRatings) return 'Adicionar notas';
+  return null;
+}
+
 export function percent(part: number, whole: number): number | null {
   return whole > 0 ? Math.round((part / whole) * 100) : null;
 }

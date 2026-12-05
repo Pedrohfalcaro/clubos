@@ -12,7 +12,7 @@ import {
 import styles from './MatchRecapModal.module.css';
 import Icon from '../Icon/Icon';
 import MatchStatsComparison from '../MatchStats/MatchStatsComparison';
-import { autoMatchNumbers } from '../../utils/matchDetailStats';
+import { autoMatchNumbers, missingDetailsLabel } from '../../utils/matchDetailStats';
 
 interface MatchRecapModalProps {
   open: boolean;
@@ -21,6 +21,8 @@ interface MatchRecapModalProps {
   teamName?: string;
   onClose: () => void;
   onEdit?: () => void;
+  /** Abre o preenchimento de dados/notas sem editar a partida inteira. */
+  onComplement?: () => void;
 }
 
 const RESULT_LABEL = {
@@ -36,6 +38,7 @@ export default function MatchRecapModal({
   teamName,
   onClose,
   onEdit,
+  onComplement,
 }: MatchRecapModalProps) {
   const ratings = useMemo(() => {
     if (!match?.playerRatings?.length) return [];
@@ -165,6 +168,7 @@ export default function MatchRecapModal({
             <MatchStatsComparison
               teamName={teamName ?? 'Nós'}
               opponentName={match.opponent}
+              location={match.location}
               stats={match.stats}
               auto={autoMatchNumbers(match)}
             />
@@ -234,6 +238,11 @@ export default function MatchRecapModal({
         )}
 
         <div className={styles.actions}>
+          {onComplement && match.status === 'completed' && (
+            <button type="button" className={styles.editBtn} onClick={onComplement}>
+              {missingDetailsLabel(match) ?? 'Ajustar dados e notas'}
+            </button>
+          )}
           {onEdit && (
             <button type="button" className={styles.editBtn} onClick={onEdit}>
               Editar partida

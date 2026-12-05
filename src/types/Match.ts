@@ -212,6 +212,12 @@ export interface ScheduleMatchInput {
   significance?: MatchSignificance;
 }
 
+/** Campos que podem ser completados depois, sem refazer a partida. */
+export type MatchDetails = Pick<
+  Match,
+  'stats' | 'playerRatings' | 'motmPlayerId' | 'worstPlayerId' | 'description'
+>;
+
 export interface CompleteMatchInput {
   matchId: string;
   goalsFor: number;

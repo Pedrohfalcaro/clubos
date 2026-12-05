@@ -1,7 +1,5 @@
-/* Par validado para fundo escuro: nós = azul, adversário = laranja */
+/* --us e --them vêm de utils/dataColors (cores do clube ou escolhidas) */
 .card {
-  --us: #338ced;
-  --them: #e76624;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -97,11 +95,17 @@
 .fillThem {
   height: 100%;
   background: var(--us, #338ced);
-  border-radius: 4px 0 0 4px;
   transition: width 0.25s ease;
 }
 
 .fillThem {
   background: var(--them, #e76624);
+}
+
+.fillLeft {
+  border-radius: 4px 0 0 4px;
+}
+
+.fillRight {
   border-radius: 0 4px 4px 0;
 }

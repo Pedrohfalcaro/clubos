@@ -112,8 +112,12 @@
 }
 
 .possessionThem {
-  flex: 1;
   background: var(--them);
+  border-radius: 8px 0 0 8px;
+}
+
+.possessionRest {
+  flex: 1;
   border-radius: 0 8px 8px 0;
 }
 

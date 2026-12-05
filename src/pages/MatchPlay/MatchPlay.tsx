@@ -643,6 +643,7 @@ export default function MatchPlay() {
           <MatchStatsStep
             teamName={teamName}
             opponentName={match.opponent}
+            location={match.location}
             stats={matchStats}
             onChange={setMatchStats}
             auto={autoNumbers()}
@@ -675,6 +676,7 @@ export default function MatchPlay() {
             <MatchStatsComparison
               teamName={teamName}
               opponentName={match.opponent}
+              location={match.location}
               stats={matchStats}
               auto={autoNumbers()}
             />

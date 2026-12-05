@@ -1,11 +1,14 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGame } from '../../context/GameContext';
 import ClubCrest from '../../components/ClubCrest/ClubCrest';
+import MatchComplementModal from '../../components/MatchComplementModal/MatchComplementModal';
 import MatchRecapModal from '../../components/MatchRecapModal/MatchRecapModal';
-import { StatRow } from '../../components/MatchStats/StatBar';
+import { SideNames, StatRow } from '../../components/MatchStats/StatBar';
 import shared from '../../components/MatchStats/MatchStats.module.css';
 import type { Match, MatchLocation } from '../../types/Match';
 import { DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../../utils/clubColors';
+import { chosenDataColors, dataColorVars, readableOnDark } from '../../utils/dataColors';
+import { buildPdf } from '../../utils/exportPdf';
 import { ALL_STATS } from '../../utils/matchDetailStats';
 import { locationLabel } from '../../utils/matchStats';
 import {
@@ -36,6 +39,10 @@ import { PairColumns, PercentLine } from './charts';
 import styles from './TeamData.module.css';
 
 const CHART_GAMES = 20;
+const TABLE_CHUNK = 20;
+
+/** Durante a exportação os blocos mostram tudo e escondem controles. */
+const Exporting = createContext(false);
 
 type Outcome = 'win' | 'draw' | 'loss';
 
@@ -54,9 +61,9 @@ const outcome = (m: Match): Outcome =>
   m.goalsFor > m.goalsAgainst ? 'win' : m.goalsFor === m.goalsAgainst ? 'draw' : 'loss';
 const matchTitle = (m: Match) => `${fullDate(m.date)} vs ${m.opponent} (${m.goalsFor}×${m.goalsAgainst})`;
 
-function Tile({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+function Tile({ label, value, note, pdf = true }: { label: string; value: ReactNode; note?: string; pdf?: boolean }) {
   return (
-    <div className={styles.tile}>
+    <div className={styles.tile} data-pdf={pdf ? '' : undefined}>
       <span className={styles.tileLabel}>{label}</span>
       <strong className={styles.tileValue}>{value}</strong>
       {note && <span className={styles.tileNote}>{note}</span>}
@@ -66,7 +73,7 @@ function Tile({ label, value, note }: { label: string; value: ReactNode; note?: 
 
 function Panel({ title, note, wide, children }: { title: string; note?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <section className={`${styles.panel} ${wide ? styles.wide : ''}`}>
+    <section className={`${styles.panel} ${wide ? styles.wide : ''}`} data-pdf="">
       <header className={styles.panelHead}>
         <h2>{title}</h2>
         {note && <span>{note}</span>}
@@ -76,14 +83,15 @@ function Panel({ title, note, wide, children }: { title: string; note?: string; 
   );
 }
 
-function Ranking({ entries, empty }: { entries: RankEntry[]; empty: string }) {
+function Ranking({ entries, empty, opponent }: { entries: RankEntry[]; empty: string; opponent?: boolean }) {
+  const exporting = useContext(Exporting);
   const [all, setAll] = useState(false);
   if (!entries.length) return <p className={styles.empty}>{empty}</p>;
   const max = Math.max(...entries.map(e => e.value), 1);
   return (
     <>
-      <ol className={styles.ranking}>
-        {entries.slice(0, all ? 20 : 5).map((e, i) => (
+      <ol className={`${styles.ranking} ${opponent ? styles.rankThem : ''}`}>
+        {entries.slice(0, exporting ? 10 : all ? 20 : 5).map((e, i) => (
           <li key={e.id}>
             <span className={styles.rankPos}>{i + 1}</span>
             <div className={styles.rankBody}>
@@ -127,9 +135,9 @@ function Highlight({
     </>
   );
   return onClick ? (
-    <button type="button" className={className} onClick={onClick}>{body}</button>
+    <button type="button" className={className} onClick={onClick} data-pdf="">{body}</button>
   ) : (
-    <div className={className}>{body}</div>
+    <div className={className} data-pdf="">{body}</div>
   );
 }
 
@@ -157,7 +165,11 @@ function RecordTable({ title, rows }: { title: string; rows: OpponentSummary[] }
 }
 
 export default function TeamData() {
-  const { state } = useGame();
+  const { state, updateTeam } = useGame();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const [complementId, setComplementId] = useState<string | null>(null);
   const [scope, setScope] = useState<HistoryScope>('current');
   const [competition, setCompetition] = useState('');
   const [location, setLocation] = useState<'' | MatchLocation>('');
@@ -263,6 +275,42 @@ export default function TeamData() {
     ...seasons.map(s => ({ value: s as HistoryScope, label: String(s) })),
   ];
 
+  const colors = chosenDataColors(state.team);
+  const setColors = (next: { us?: string; them?: string } | undefined) => updateTeam({ dataColors: next });
+  const scopeLabel = tabs.find(t => t.value === scope)?.label ?? '';
+  const filterText = [scopeLabel, competition, location && locationLabel(location)].filter(Boolean).join(' · ');
+  // Jogando fora, o nosso lado do comparativo passa para a direita, como no placar
+  const flip = location === 'away';
+
+  useEffect(() => {
+    if (!exporting) return;
+    let cancelled = false;
+    // Espera os gráficos se ajustarem à largura de exportação
+    const timer = setTimeout(async () => {
+      try {
+        const pdf = await buildPdf(pageRef.current!);
+        const slug = `${teamName} ${scopeLabel}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+        if (!cancelled) pdf.save(`dados-${slug}.pdf`);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) setExportError('Não foi possível gerar o PDF. Tente novamente.');
+      } finally {
+        if (!cancelled) setExporting(false);
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [exporting, teamName, scopeLabel]);
+
+  const matchChunks: Match[][] = [];
+  if (showTable || exporting) {
+    const newestFirst = [...matches].reverse();
+    const size = exporting ? TABLE_CHUNK : newestFirst.length || 1;
+    for (let i = 0; i < newestFirst.length; i += size) matchChunks.push(newestFirst.slice(i, i + size));
+  }
+
   const scorerPanels = (
     <>
       <Panel title="Artilheiros">
@@ -278,19 +326,40 @@ export default function TeamData() {
   );
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
+    <Exporting.Provider value={exporting}>
+    <div
+      ref={pageRef}
+      className={`${styles.page} ${exporting ? styles.exporting : ''}`}
+      style={dataColorVars(state.team)}
+    >
+      <header className={styles.header} data-pdf="">
         <ClubCrest
           primary={state.team?.primaryColor ?? DEFAULT_PRIMARY}
           secondary={state.team?.secondaryColor ?? DEFAULT_SECONDARY}
           size={44}
         />
-        <div>
+        <div className={styles.headerText}>
           <h1>Dados do time</h1>
-          <p>{teamName}</p>
+          <p>{exporting ? `${teamName} · ${filterText} · gerado em ${new Date().toLocaleDateString('pt-BR')}` : teamName}</p>
         </div>
+        {!exporting && (
+          <button
+            type="button"
+            className={styles.exportBtn}
+            onClick={() => {
+              setExportError('');
+              setExporting(true);
+            }}
+          >
+            Exportar PDF
+          </button>
+        )}
       </header>
+      {exporting && <p role="status">Gerando PDF…</p>}
+      {exportError && <p className={styles.error} role="alert">{exportError}</p>}
 
+      {!exporting && (
+      <>
       <div className={styles.tabs} role="tablist">
         {tabs.map(t => (
           <button
@@ -320,18 +389,38 @@ export default function TeamData() {
           <option value="away">{locationLabel('away')}</option>
           <option value="neutral">{locationLabel('neutral')}</option>
         </select>
+        <div className={styles.colors}>
+          <label>
+            <input type="color" value={colors.us} onChange={e => setColors({ ...state.team?.dataColors, us: e.target.value })} />
+            Nosso time
+          </label>
+          <label>
+            <input type="color" value={colors.them} onChange={e => setColors({ ...state.team?.dataColors, them: e.target.value })} />
+            Adversário
+          </label>
+          <button type="button" className={styles.more} onClick={() => setColors({ us: colors.them, them: colors.us })}>
+            Inverter
+          </button>
+          {state.team?.dataColors && (
+            <button type="button" className={styles.more} onClick={() => setColors(undefined)}>
+              Cores do clube
+            </button>
+          )}
+        </div>
       </div>
+      </>
+      )}
 
       {!matches.length ? (
         <>
-          <p className={styles.emptyBig}>
+          <p className={styles.emptyBig} data-pdf="">
             Nenhuma partida concluída neste recorte. Registre um jogo para o painel ganhar vida.
           </p>
           <div className={styles.grid}>{scorerPanels}</div>
         </>
       ) : (
         <>
-          <section className={styles.hero}>
+          <section className={styles.hero} data-pdf="">
             <div className={styles.heroMain}>
               <span className={styles.tileLabel}>Aproveitamento</span>
               <strong>{pct(summary.rate)}</strong>
@@ -382,7 +471,7 @@ export default function TeamData() {
             <Tile label="Maior série de vitórias" value={longestStreak(matches, m => outcome(m) === 'win')} note="jogos seguidos" />
           </div>
 
-          <h2 className={styles.sectionTitle}>Marcas e rivais</h2>
+          <h2 className={styles.sectionTitle} data-pdf="title">Marcas e rivais</h2>
           <div className={styles.highlights}>
             <Highlight
               tone="good"
@@ -428,17 +517,17 @@ export default function TeamData() {
             </Panel>
 
             <Panel title="Aproveitamento acumulado" note="jogo a jogo">
-              <PercentLine points={ratePoints} />
+              <PercentLine points={ratePoints} color={readableOnDark(colors.us)} />
             </Panel>
 
             <Panel title="Posse de bola" note={possessionGames.length ? `últimos ${possessionGames.length} com o dado` : undefined}>
               {possessionGames.length ? (
                 <>
-                  <PercentLine points={possessionGames.map(m => ({ key: m.id, title: matchTitle(m), value: m.stats!.possession! }))} />
+                  <PercentLine color={readableOnDark(colors.us)} points={possessionGames.map(m => ({ key: m.id, title: matchTitle(m), value: m.stats!.possession! }))} />
                   <div className={styles.miniTiles}>
                     {(['win', 'draw', 'loss'] as const).map(k => {
                       const avg = possessionAverage(matches.filter(m => outcome(m) === k)).avg;
-                      return <Tile key={k} label={RESULT[k].label} value={avg == null ? '—' : `${num(avg)}%`} />;
+                      return <Tile key={k} pdf={false} label={RESULT[k].label} value={avg == null ? '—' : `${num(avg)}%`} />;
                     })}
                   </div>
                 </>
@@ -450,6 +539,7 @@ export default function TeamData() {
             <Panel title="Finalizações por partida" note={shotGames.length ? `últimos ${shotGames.length} com o dado` : undefined} wide>
               {shotGames.length ? (
                 <PairColumns
+                  sameSide
                   aName="Total"
                   bName="No gol"
                   data={shotGames.map(m => ({ key: m.id, label: shortDate(m.date), title: matchTitle(m), a: m.stats!.team.shots!, b: m.stats!.team.shotsOnTarget ?? 0 }))}
@@ -461,20 +551,17 @@ export default function TeamData() {
 
             <Panel title="Médias: nós × adversários" note={`${withStats} de ${summary.games} jogos com dados`}>
               {withStats ? (
-                <div className={`${shared.card} ${styles.bare}`}>
-                  <div className={shared.sides}>
-                    <span className={shared.sideName}><i className={shared.dotUs} />{teamName}</span>
-                    <span className={shared.sideName}>Adversários<i className={shared.dotThem} /></span>
-                  </div>
+                <div className={`${shared.card} ${styles.bare}`} style={dataColorVars(state.team)}>
+                  <SideNames teamName={teamName} opponentName="Adversários" flip={flip} />
                   {possession.avg != null && (
-                    <StatRow label="Posse" us={Math.round(possession.avg)} them={100 - Math.round(possession.avg)} suffix="%" max={100} />
+                    <StatRow flip={flip} label="Posse" us={Math.round(possession.avg)} them={100 - Math.round(possession.avg)} suffix="%" max={100} />
                   )}
                   {ALL_STATS.map(def => {
                     const round = (v: number | null) => (v == null ? undefined : Math.round(v * 10) / 10);
                     const us = round(sideAverage(matches, 'team', def.key).avg);
                     const them = round(sideAverage(matches, 'opponent', def.key).avg);
                     if (us == null && them == null) return null;
-                    return <StatRow key={def.key} label={def.label} us={us} them={them} suffix={def.suffix} max={def.suffix ? 100 : undefined} />;
+                    return <StatRow flip={flip} key={def.key} label={def.label} us={us} them={them} suffix={def.suffix} max={def.suffix ? 100 : undefined} />;
                   })}
                 </div>
               ) : (
@@ -491,7 +578,7 @@ export default function TeamData() {
             </Panel>
           </div>
 
-          <h2 className={styles.sectionTitle}>Destaques individuais</h2>
+          <h2 className={styles.sectionTitle} data-pdf="title">Destaques individuais</h2>
           <div className={styles.grid}>
             {scorerPanels}
             <Panel title="Melhores notas" note="média">
@@ -507,11 +594,11 @@ export default function TeamData() {
               <Ranking entries={rankTotals(t => t.yellow + t.red, t => `${t.yellow} amar. · ${t.red} verm.`)} empty="Nenhum cartão." />
             </Panel>
             <Panel title="Quem mais marcou contra nós">
-              <Ranking entries={against} empty="Sem autores de gols adversários registrados." />
+              <Ranking opponent entries={against} empty="Sem autores de gols adversários registrados." />
             </Panel>
           </div>
 
-          <h2 className={styles.sectionTitle}>Recortes</h2>
+          <h2 className={styles.sectionTitle} data-pdf="title">Recortes</h2>
           <div className={styles.grid}>
             <RecordTable title="Por mando de campo" rows={places} />
             <RecordTable title="Por competição" rows={leagues} />
@@ -521,18 +608,20 @@ export default function TeamData() {
             />
           </div>
 
-          <button type="button" className={styles.more} onClick={() => setShowTable(v => !v)} aria-expanded={showTable}>
-            {showTable ? 'Ocultar tabela de partidas' : 'Ver todas as partidas em tabela'}
-          </button>
-          {showTable && (
-            <Panel title="Partidas">
+          {!exporting && (
+            <button type="button" className={styles.more} onClick={() => setShowTable(v => !v)} aria-expanded={showTable}>
+              {showTable ? 'Ocultar tabela de partidas' : 'Ver todas as partidas em tabela'}
+            </button>
+          )}
+          {matchChunks.map((chunk, index) => (
+            <Panel key={chunk[0].id} title={index ? 'Partidas (continuação)' : 'Partidas'}>
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead>
                     <tr><th>Jogo</th><th>Placar</th><th>Posse</th><th>Finaliz.</th><th>No gol</th><th>Faltas</th></tr>
                   </thead>
                   <tbody>
-                    {[...matches].reverse().map(m => (
+                    {chunk.map(m => (
                       <tr key={m.id}>
                         <th scope="row">
                           <button type="button" className={styles.link} onClick={() => setOpenMatch(m)}>
@@ -550,9 +639,11 @@ export default function TeamData() {
                 </table>
               </div>
             </Panel>
-          )}
+          ))}
         </>
       )}
+
+      <MatchComplementModal matchId={complementId} onClose={() => setComplementId(null)} />
 
       <MatchRecapModal
         open={!!openMatch}
@@ -560,7 +651,16 @@ export default function TeamData() {
         players={everyone}
         teamName={teamName}
         onClose={() => setOpenMatch(null)}
+        onComplement={
+          openMatch
+            ? () => {
+                setComplementId(openMatch.id);
+                setOpenMatch(null);
+              }
+            : undefined
+        }
       />
     </div>
+    </Exporting.Provider>
   );
 }

@@ -370,3 +370,7 @@
   border-color: var(--accent);
   color: var(--text-h);
 }
+
+.actions {
+  flex-wrap: wrap;
+}

@@ -327,3 +327,23 @@
 .playBtn:hover {
   opacity: 0.9;
 }
+
+.matchActions {
+  flex-wrap: wrap;
+}
+
+.addBtn {
+  margin-right: auto;
+  padding: 6px 14px;
+  background: var(--accent-bg);
+  border: 1px dashed var(--accent-border);
+  border-radius: 8px;
+  color: var(--text-h);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.addBtn:hover {
+  border-style: solid;
+}

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MatchRecapModal from '../../components/MatchRecapModal/MatchRecapModal';
+import MatchComplementModal from '../../components/MatchComplementModal/MatchComplementModal';
 import MatchScheduleModal from '../../components/MatchScheduleModal/MatchScheduleModal';
 import { useGame } from '../../context/GameContext';
 import type { Match } from '../../types/Match';
@@ -52,6 +53,7 @@ export default function Calendar() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
   const [recapMatch, setRecapMatch] = useState<Match | null>(null);
+  const [complementId, setComplementId] = useState<string | null>(null);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -468,7 +470,17 @@ export default function Calendar() {
         title="Agendar Partida"
       />
 
+      <MatchComplementModal matchId={complementId} onClose={() => setComplementId(null)} />
+
       <MatchRecapModal
+        onComplement={
+          recapMatch
+            ? () => {
+                setComplementId(recapMatch.id);
+                setRecapMatch(null);
+              }
+            : undefined
+        }
         open={!!recapMatch}
         match={recapMatch}
         players={state.players}

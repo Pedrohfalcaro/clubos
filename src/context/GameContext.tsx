@@ -31,7 +31,7 @@ import {
 } from '../utils/nationalWindows';
 import { applyRankingDelta, outcomeFromScore } from '../utils/nationalRanking';
 import { recomputeNationalPlayerStats } from '../utils/nationalStats';
-import type { Match, MatchLocation, ScheduleMatchInput, CompleteMatchInput } from '../types/Match';
+import type { Match, MatchLocation, ScheduleMatchInput, CompleteMatchInput, MatchDetails } from '../types/Match';
 import type { Manager } from '../types/Manager';
 import type { TeamAchievement } from '../types/Achievement';
 import { computeSeasonClosingAchievements } from '../utils/achievements';
@@ -322,6 +322,7 @@ type GameAction =
   | { type: 'UPDATE_SCHEDULED_MATCH'; matchId: string; updates: ScheduleMatchInput }
   | { type: 'COMPLETE_MATCH'; input: CompleteMatchInput }
   | { type: 'UPDATE_COMPLETED_MATCH'; input: CompleteMatchInput }
+  | { type: 'PATCH_MATCH_DETAILS'; matchId: string; details: MatchDetails }
   | { type: 'RECALC_SEASON_STATS' }
   | { type: 'COMPLETE_PLAYER_MATCH'; input: CompletePlayerMatchInput }
   | { type: 'UPDATE_PLAYER_MATCH'; input: CompletePlayerMatchInput }
@@ -393,7 +394,7 @@ type GameAction =
       archivePatches: { season: number; snapshot: SeasonPlayerSnapshot }[];
     }
   | { type: 'IMPORT_SEASON_ARCHIVE'; payload: SeasonImportPayload }
-  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans'>> }
+  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors'>> }
   // Transfers
   | { type: 'ADD_WATCHLIST'; player: WatchlistPlayer }
   | { type: 'REMOVE_WATCHLIST'; playerId: string }
@@ -566,6 +567,8 @@ interface GameContextValue {
   updateScheduledMatch: (matchId: string, updates: ScheduleMatchInput) => void;
   completeMatch: (input: CompleteMatchInput) => void;
   updateCompletedMatch: (input: CompleteMatchInput) => void;
+  /** Completa dados/notas de um jogo registrado sem reprocessar lesões, suspensões ou moral. */
+  patchMatchDetails: (matchId: string, details: MatchDetails) => void;
   recalcSeasonStats: () => void;
   completePlayerMatch: (input: CompletePlayerMatchInput) => void;
   updatePlayerMatch: (input: CompletePlayerMatchInput) => void;
@@ -620,7 +623,7 @@ interface GameContextValue {
     payload: SeasonImportPayload,
     options?: { replace?: boolean },
   ) => { ok: true } | { ok: false; reason: 'exists' };
-  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'kits' | 'lineupKitId'>>) => void;
+  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'kits' | 'lineupKitId'>>) => void;
   // Transfers
   addWatchlist: (player: WatchlistPlayer) => void;
   removeWatchlist: (playerId: string) => void;
@@ -2102,6 +2105,14 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         },
       };
     }
+
+    case 'PATCH_MATCH_DETAILS':
+      return {
+        ...state,
+        matches: state.matches.map(m =>
+          m.id === action.matchId && m.status === 'completed' ? { ...m, ...action.details } : m,
+        ),
+      };
 
     case 'UPDATE_COMPLETED_MATCH': {
       if (!state.team) return state;
@@ -4878,6 +4889,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'COMPLETE_MATCH', input });
   }
 
+  function patchMatchDetails(matchId: string, details: MatchDetails) {
+    dispatch({ type: 'PATCH_MATCH_DETAILS', matchId, details });
+  }
+
   function updateCompletedMatch(input: CompleteMatchInput) {
     forceCloudRef.current = true;
     dispatch({ type: 'UPDATE_COMPLETED_MATCH', input });
@@ -5266,7 +5281,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }
 
-  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans'>>) {
+  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors'>>) {
     dispatch({ type: 'UPDATE_TEAM', updates });
   }
 
@@ -5737,6 +5752,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         updateScheduledMatch,
         completeMatch,
         updateCompletedMatch,
+        patchMatchDetails,
         recalcSeasonStats,
         completePlayerMatch,
         updatePlayerMatch,
