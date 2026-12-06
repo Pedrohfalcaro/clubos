@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchLocation, MatchSignificance } from '../../types/Match';
 import { MATCH_SIGNIFICANCE_OPTIONS } from '../../types/Match';
+import TeamNameInput from '../TeamCrest/TeamNameInput';
 import styles from './MatchScheduleModal.module.css';
 
 export interface MatchScheduleFormData {
@@ -9,6 +10,7 @@ export interface MatchScheduleFormData {
   location: MatchLocation;
   competition: string;
   significance: MatchSignificance;
+  secondLegDate?: string;
 }
 
 interface MatchScheduleModalProps {
@@ -19,6 +21,8 @@ interface MatchScheduleModalProps {
   initialDate?: string;
   initialData?: Partial<MatchScheduleFormData>;
   title?: string;
+  /** Competições com mata-mata: liberam o jogo de volta ao agendar. */
+  knockoutCompetitions?: string[];
 }
 
 export default function MatchScheduleModal({
@@ -29,6 +33,7 @@ export default function MatchScheduleModal({
   initialDate,
   initialData,
   title = 'Agendar Partida',
+  knockoutCompetitions = [],
 }: MatchScheduleModalProps) {
   const [opponent, setOpponent] = useState('');
   const [date, setDate] = useState(
@@ -37,6 +42,8 @@ export default function MatchScheduleModal({
   const [location, setLocation] = useState<MatchLocation>('home');
   const [competition, setCompetition] = useState('');
   const [significance, setSignificance] = useState<MatchSignificance>('normal');
+  const [twoLegs, setTwoLegs] = useState(false);
+  const [secondDate, setSecondDate] = useState('');
   const wasOpen = useRef(false);
 
   // Só preenche o formulário ao abrir — evita resetar enquanto o usuário digita
@@ -52,6 +59,8 @@ export default function MatchScheduleModal({
       setLocation(initialData?.location ?? 'home');
       setCompetition(initialData?.competition ?? competitions[0] ?? '');
       setSignificance(initialData?.significance ?? 'normal');
+      setTwoLegs(false);
+      setSecondDate('');
     }
     if (!open && wasOpen.current) {
       setOpponent('');
@@ -64,11 +73,20 @@ export default function MatchScheduleModal({
 
   if (!open) return null;
 
+  // Só ao criar: editar uma partida não cria outra
+  const canHaveSecondLeg = !initialData?.opponent && knockoutCompetitions.includes(competition);
+  const weekLater = () => {
+    const d = new Date(`${date}T12:00:00`);
+    d.setDate(d.getDate() + 7);
+    return d.toISOString().slice(0, 10);
+  };
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const name = opponent.trim();
     if (!name || !competition) return;
-    onSubmit({ opponent: name, date, location, competition, significance });
+    const secondLegDate = canHaveSecondLeg && twoLegs ? secondDate || weekLater() : undefined;
+    onSubmit({ opponent: name, date, location, competition, significance, secondLegDate });
     onClose();
   }
 
@@ -79,10 +97,11 @@ export default function MatchScheduleModal({
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.field}>
             <label>Adversário</label>
-            <input
+            <TeamNameInput
               value={opponent}
-              onChange={e => setOpponent(e.target.value)}
+              onChange={setOpponent}
               placeholder="Nome do adversário"
+              label="Adversário"
               required
               autoFocus
             />
@@ -107,6 +126,29 @@ export default function MatchScheduleModal({
               ))}
             </select>
           </div>
+          {canHaveSecondLeg && (
+            <div className={styles.field}>
+              <label className={styles.check}>
+                <input type="checkbox" checked={twoLegs} onChange={e => setTwoLegs(e.target.checked)} />
+                Ida e volta
+              </label>
+              {twoLegs && (
+                <>
+                  <input
+                    type="date"
+                    aria-label="Data do jogo de volta"
+                    min={date}
+                    value={secondDate || weekLater()}
+                    onChange={e => setSecondDate(e.target.value)}
+                    required
+                  />
+                  <p className={styles.hint}>
+                    Este campo é o jogo de volta, com o mando invertido. As duas entram no calendário.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
           <div className={styles.field}>
             <label>Tipo de partida</label>
             <select

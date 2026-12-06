@@ -183,6 +183,7 @@ export default function PressConference() {
       supporterConfidence: state.team?.supporterConfidence,
       mediaConfidence: state.team?.mediaConfidence,
       pressFriction,
+      competition: state.seasonCompetitions.find(c => c.name === targetMatch!.competition),
     });
   }
 

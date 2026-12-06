@@ -202,6 +202,22 @@ export interface Match {
   significance?: MatchSignificance;
   /** Dados da partida (posse, finalizações...) — etapa opcional do registro. */
   stats?: MatchStats;
+  /** Ida e volta: as duas partidas compartilham o mesmo id. */
+  tie?: { id: string; leg: 1 | 2 };
+  /** Disputa de pênaltis (não altera o placar nem o resultado do jogo). */
+  shootout?: Shootout;
+}
+
+export interface ShootoutKick {
+  /** null = cobrança ainda não marcada. */
+  scored: boolean | null;
+  playerId?: string;
+  name?: string;
+}
+
+export interface Shootout {
+  us: ShootoutKick[];
+  them: ShootoutKick[];
 }
 
 export interface ScheduleMatchInput {
@@ -210,6 +226,8 @@ export interface ScheduleMatchInput {
   location: MatchLocation;
   competition: string;
   significance?: MatchSignificance;
+  /** Preenchido = agenda também o jogo de volta, com o mando invertido. */
+  secondLegDate?: string;
 }
 
 /** Campos que podem ser completados depois, sem refazer a partida. */
@@ -238,4 +256,5 @@ export interface CompleteMatchInput {
   motmPlayerId?: string;
   worstPlayerId?: string;
   stats?: MatchStats;
+  shootout?: Shootout;
 }

@@ -21,6 +21,9 @@ import {
   isDateInTransferWindow,
 } from '../../utils/transferWindow';
 import styles from './Calendar.module.css';
+import TeamCrest from '../../components/TeamCrest/TeamCrest';
+import { hasKnockoutStage } from '../../utils/competitionEngine';
+import { shootoutScore } from '../../utils/shootout';
 import Icon from '../../components/Icon/Icon';
 import LocationIcon from '../../components/Icon/LocationIcon';
 
@@ -255,15 +258,19 @@ export default function Calendar() {
                     >
                       <span className={styles.matchComp} style={{ color }}>
                         {competitionLabel(comps, m.competition)}
+                        {m.tie ? ` · ${m.tie.leg === 1 ? 'Ida' : 'Volta'}` : ''}
                       </span>
                       <span className={styles.matchLoc}>
                         <LocationIcon location={m.location} /> {shortLocation(m.location)}
                       </span>
-                      <span className={styles.matchOpp}>{m.opponent}</span>
+                      <span className={styles.matchOpp}>
+                        <TeamCrest name={m.opponent} size={14} /> {m.opponent}
+                      </span>
                       {done ? (
                         <span className={styles.matchScoreRow}>
                           <span className={styles.matchScore}>
                             {m.goalsFor}×{m.goalsAgainst}
+                            {m.shootout && ` (${shootoutScore(m.shootout).us}×${shootoutScore(m.shootout).them} pên.)`}
                           </span>
                           {letter && (
                             <span className={`${styles.resultLetter} ${letterClass(m.result)}`}>
@@ -466,6 +473,7 @@ export default function Calendar() {
         onClose={() => setModalOpen(false)}
         onSubmit={data => scheduleMatch(data)}
         competitions={competitionNames(comps)}
+        knockoutCompetitions={competitionNames(comps.filter(c => hasKnockoutStage(c.format)))}
         initialDate={selectedDate || state.currentDate || undefined}
         title="Agendar Partida"
       />

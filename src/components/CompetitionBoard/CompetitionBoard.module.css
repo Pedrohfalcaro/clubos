@@ -1,0 +1,308 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.modes,
+.choice,
+.bracketHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bracketHead .hint {
+  flex: 1;
+  min-width: 180px;
+}
+
+.mode,
+.modeOn,
+.ghost,
+.primary,
+.addRow button {
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modeOn,
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.primary {
+  align-self: flex-start;
+  padding: 12px 22px;
+  font-size: 14px;
+}
+
+.addRow button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.message {
+  margin: 0;
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+/* ---- Tabela ---- */
+.table {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-h);
+  user-select: none;
+}
+
+.userRow {
+  border-color: var(--accent);
+  background: var(--accent-bg, var(--card-bg));
+}
+
+.dragging {
+  opacity: 0.65;
+  border-style: dashed;
+  cursor: grabbing;
+}
+
+.handle {
+  width: 24px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle:disabled {
+  cursor: default;
+}
+
+.position {
+  width: 22px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.points {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.points strong {
+  min-width: 26px;
+  text-align: center;
+}
+
+.plus,
+.minus {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.plus {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.minus {
+  opacity: 0.55;
+}
+
+.remove {
+  background: none;
+  border: none;
+  color: var(--text);
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.addRow {
+  display: flex;
+  gap: 8px;
+}
+
+.addRow > div {
+  flex: 1;
+}
+
+.addRow input,
+.tie input {
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* ---- Mata-mata ---- */
+.myTie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+  padding: 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  color: var(--text-h);
+  text-align: center;
+}
+
+.myTie .primary {
+  align-self: center;
+}
+
+.versus {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 30px;
+}
+
+.roundName {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.bracket {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.round {
+  display: flex;
+  flex: 0 0 200px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ties {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 12px;
+}
+
+.tie {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--text-h);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot:disabled {
+  color: var(--text);
+  cursor: default;
+}
+
+.slotUser {
+  font-weight: 700;
+  border-color: var(--accent);
+}
+
+.slotWin {
+  background: rgba(34, 197, 94, 0.18);
+}
+
+.slotOut {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.champion {
+  display: flex;
+  flex: 0 0 150px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-h);
+  text-align: center;
+}

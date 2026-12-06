@@ -1,4 +1,5 @@
 /** Dossiê da partida enviado à IA: o jogo em si e o momento do clube. */
+import { KNOCKOUT_STAGE_LABELS, type SeasonCompetition } from '../types/Competition';
 import type { Match } from '../types/Match';
 import type { Player } from '../types/Player';
 import type { SocialPost } from '../types/Social';
@@ -17,6 +18,7 @@ export interface MatchContextInput {
   supporterConfidence?: number;
   mediaConfidence?: number;
   pressFriction?: number;
+  competition?: SeasonCompetition;
 }
 
 const OUTCOME = { win: 'vitória', draw: 'empate', loss: 'derrota' } as const;
@@ -24,6 +26,27 @@ const OUTCOME = { win: 'vitória', draw: 'empate', loss: 'derrota' } as const;
 function resultLine(m: Match): string {
   const outcome = m.result ? OUTCOME[m.result] : '';
   return `${m.date.slice(0, 10)} ${m.competition}: ${outcome} ${m.goalsFor}x${m.goalsAgainst} contra ${m.opponent}`;
+}
+
+/** Onde o clube está na competição depois deste jogo. */
+function campaignLines(comp: SeasonCompetition | undefined, opponent: string): string[] {
+  if (!comp) return [];
+  const lines: string[] = [];
+  const phases = comp.knockoutPhases ?? [];
+  const last = [...phases].reverse().find(p => p.advanced);
+  const open = phases.find(p => !p.advanced);
+  if (comp.currentPosition && !comp.knockoutStarted) {
+    lines.push(`Posição atual: ${comp.currentPosition}º`);
+    const top = comp.standings?.slice(0, 5).map((r, i) => `${i + 1}º ${r.teamName}${comp.tableMode === 'full' ? ` (${r.points} pts)` : ''}`);
+    if (top?.length) lines.push(`Topo da tabela: ${top.join(', ')}`);
+  }
+  if (last && last.opponent === opponent) {
+    const outcome = last.outcome === 'won' ? (last.isFinal ? 'conquistou o título' : 'se classificou') : 'foi eliminado';
+    lines.push(`Mata-mata: o clube ${outcome} na fase ${last.name}`);
+  } else if (open?.stage) {
+    lines.push(`Fase atual do mata-mata: ${KNOCKOUT_STAGE_LABELS[open.stage]}`);
+  }
+  return lines;
 }
 
 export function buildMatchContext(input: MatchContextInput): string {
@@ -57,6 +80,7 @@ export function buildMatchContext(input: MatchContextInput): string {
     buildMatchText(match, teamName, names),
     ...section('ÚLTIMOS JOGOS ANTES DESTE', previous.slice(0, 5).map(resultLine)),
     ...section(`CONFRONTOS ANTERIORES CONTRA ${match.opponent}`, sameOpponent.map(resultLine)),
+    ...section(`SITUAÇÃO NA COMPETIÇÃO (${match.competition})`, campaignLines(input.competition, match.opponent)),
     ...section('ARTILHEIROS NA TEMPORADA', scorers),
     ...section('PUBLICADO E DECLARADO RECENTEMENTE', published),
   ].join('\n');

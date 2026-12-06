@@ -39,6 +39,9 @@ import { formatMoney, newLedgerEntry } from '../../utils/finance';
 import { describeLeagueGoalForCompetition } from '../../utils/boardGoals';
 import GoalSetupModal from '../../components/GoalSetupModal/GoalSetupModal';
 import styles from './Competitions.module.css';
+import KnockoutBoard from '../../components/CompetitionBoard/KnockoutBoard';
+import LeagueBoard from '../../components/CompetitionBoard/LeagueBoard';
+import boardStyles from '../../components/CompetitionBoard/CompetitionBoard.module.css';
 
 const TYPES: CompetitionType[] = ['league', 'cup', 'continental', 'state', 'friendly', 'other'];
 const FORMATS: CompetitionFormat[] = ['league', 'knockout', 'league_knockout'];
@@ -229,6 +232,8 @@ export default function Competitions() {
       knockoutPhases: fresh.knockoutPhases,
       knockoutStarted: fresh.knockoutStarted,
       currentPosition: null,
+      standings: undefined,
+      bracket: undefined,
     });
   }
 
@@ -741,8 +746,29 @@ export default function Competitions() {
             </div>
           )}
 
-          {showLeague && (
+          {showLeague && (comp.tableMode === 'simple' || comp.tableMode === 'full') && (
             <div className={styles.block}>
+              <h3 className={styles.blockTitle}>Classificação</h3>
+              <LeagueBoard
+                key={comp.id}
+                comp={comp}
+                offLabel="Detalhada"
+                saveLabel="Salvar classificação"
+                onSaved={() => {}}
+              />
+            </div>
+          )}
+
+          {showLeague && comp.tableMode !== 'simple' && comp.tableMode !== 'full' && (
+            <div className={styles.block}>
+              <div className={boardStyles.modes}>
+                <button type="button" className={boardStyles.mode} onClick={() => patchComp(comp, { tableMode: 'simple' })}>
+                  Usar tabela simples
+                </button>
+                <button type="button" className={boardStyles.mode} onClick={() => patchComp(comp, { tableMode: 'full' })}>
+                  Usar tabela completa
+                </button>
+              </div>
               <div className={styles.blockHead}>
                 <div>
                   <h3 className={styles.blockTitle}>
@@ -883,6 +909,13 @@ export default function Competitions() {
               >
                 Iniciar mata-mata
               </button>
+            </div>
+          )}
+
+          {showKnockout && (
+            <div className={styles.block}>
+              <h3 className={styles.blockTitle}>Chaveamento</h3>
+              <KnockoutBoard key={comp.id} comp={comp} />
             </div>
           )}
 

@@ -4,6 +4,7 @@ import type { Player } from '../../types/Player';
 import LocationIcon from '../Icon/LocationIcon';
 import { POSITION_LABELS, ratingColor } from '../../utils/matchEvents';
 import { getHomeAway, locationLabel } from '../../utils/matchStats';
+import { shootoutScore } from '../../utils/shootout';
 import {
   buildMatchTimeline,
   formatTimelineMinute,
@@ -114,6 +115,11 @@ export default function MatchRecapModal({
           </span>
           {letter && <span className={styles.resultBadge}>{letter}</span>}
           {result && <span className={styles.resultLabel}>{RESULT_LABEL[result]}</span>}
+          {match.shootout && (
+            <span className={styles.resultLabel}>
+              Pênaltis {shootoutScore(match.shootout).us} × {shootoutScore(match.shootout).them}
+            </span>
+          )}
         </div>
 
         {match.description?.trim() && (

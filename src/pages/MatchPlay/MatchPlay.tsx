@@ -50,6 +50,10 @@ import PathChoiceStep from './steps/PathChoiceStep';
 import EventsStep from './steps/EventsStep';
 import MatchRecapStep from './steps/MatchRecapStep';
 import MatchStatsStep from './steps/MatchStatsStep';
+import ShootoutStep from './steps/ShootoutStep';
+import { findCompetition } from '../../utils/competitions';
+import { needsShootout } from '../../utils/ties';
+import { emptyShootout, shootoutWinner } from '../../utils/shootout';
 import CopyMatchButton from '../../components/CopyMatchButton/CopyMatchButton';
 import MatchStatsComparison from '../../components/MatchStats/MatchStatsComparison';
 import { autoMatchNumbers, cleanMatchStats } from '../../utils/matchDetailStats';
@@ -62,6 +66,7 @@ type Step =
   | 'pathChoice'
   | 'opponentGoals'
   | 'events'
+  | 'shootout'
   | 'ratings'
   | 'stats'
   | 'recap';
@@ -73,6 +78,7 @@ const STEP_ORDER: Step[] = [
   'pathChoice',
   'opponentGoals',
   'events',
+  'shootout',
   'ratings',
   'stats',
   'recap',
@@ -92,6 +98,8 @@ function stepLabel(step: Step): string {
       return 'Adversário';
     case 'events':
       return 'Incidências';
+    case 'shootout':
+      return 'Pênaltis';
     case 'ratings':
       return 'Notas';
     case 'stats':
@@ -206,6 +214,7 @@ export default function MatchPlay() {
     () => match?.stats ?? { team: {}, opponent: {} },
   );
   const [liveMode, setLiveMode] = useState(false);
+  const [shootout, setShootout] = useState(() => match?.shootout ?? emptyShootout());
 
   const [ratings, setRatings] = useState<Record<string, number | null>>(() => {
     const map: Record<string, number | null> = {};
@@ -230,6 +239,13 @@ export default function MatchPlay() {
   const awayGoals = homeAway?.awayTeam === teamName ? goalsFor : goalsAgainst;
   const ourPitchSide: 'home' | 'away' =
     match?.location === 'away' ? 'away' : 'home';
+
+  // Mata-mata empatado (ou agregado empatado na volta) vai para os pênaltis
+  const hasShootout =
+    !!match &&
+    (needsShootout(match, goalsFor, goalsAgainst, findCompetition(state.seasonCompetitions, match.competition), state.matches) ||
+      (!!match.shootout && goalsFor === match.goalsFor && goalsAgainst === match.goalsAgainst));
+  const shootoutStarted = [...shootout.us, ...shootout.them].some(k => k.scored != null);
 
   useEffect(() => {
     setTeamGoals(prev => syncTeamGoalsCount(prev, goalsFor, uid));
@@ -326,6 +342,7 @@ export default function MatchPlay() {
       motmPlayerId: motmPlayerId ?? undefined,
       worstPlayerId: worstPlayerId ?? undefined,
       stats: cleanMatchStats(matchStats),
+      shootout: hasShootout && shootoutWinner(shootout) ? shootout : undefined,
     };
   }
 
@@ -337,7 +354,7 @@ export default function MatchPlay() {
       navigate('/dashboard');
     } else {
       completeMatch(input);
-      navigate(`/press-conference?ctx=post&matchId=${match.id}`);
+      navigate(`/match/${match.id}/competition`);
     }
   }
 
@@ -352,6 +369,8 @@ export default function MatchPlay() {
     if (step === 'teamGoals') return isTeamGoalsValid(goalsFor, teamGoals);
     if (step === 'opponentGoals') return isOpponentGoalsValid(goalsAgainst, opponentGoals);
     if (step === 'events') return areInjuriesValid(injuries);
+    // Ou a disputa está decidida, ou nada foi marcado (não houve pênaltis)
+    if (step === 'shootout') return !shootoutStarted || !!shootoutWinner(shootout);
     if (step === 'ratings' || step === 'stats' || step === 'recap') return areInjuriesValid(injuries);
     return true;
   }
@@ -359,12 +378,13 @@ export default function MatchPlay() {
   function handleNext() {
     if (step === 'lineup') setStep('score');
     else if (step === 'score') {
-      if (liveMode) setStep('ratings');
+      if (liveMode) setStep(hasShootout ? 'shootout' : 'ratings');
       else goAfterScore();
     }
     else if (step === 'teamGoals') goAfterTeamGoals();
     else if (step === 'opponentGoals') setStep('events');
-    else if (step === 'events') setStep('ratings');
+    else if (step === 'events') setStep(hasShootout ? 'shootout' : 'ratings');
+    else if (step === 'shootout') setStep('ratings');
     else if (step === 'ratings') setStep('stats');
     else if (step === 'stats') setStep('recap');
     else if (step === 'recap') handleFinish();
@@ -380,7 +400,8 @@ export default function MatchPlay() {
       if (goalsAgainst > 0) setStep('pathChoice');
       else if (goalsFor > 0) setStep('teamGoals');
       else setStep('score');
-    } else if (step === 'ratings') setStep(liveMode ? 'score' : 'events');
+    } else if (step === 'shootout') setStep(liveMode ? 'score' : 'events');
+    else if (step === 'ratings') setStep(hasShootout ? 'shootout' : liveMode ? 'score' : 'events');
     else if (step === 'stats') setStep('ratings');
     else if (step === 'recap') setStep('stats');
   }
@@ -400,6 +421,7 @@ export default function MatchPlay() {
   }
 
   const visibleDots = STEP_ORDER.filter(s => {
+    if (s === 'shootout' && !hasShootout) return false;
     if (s === 'teamGoals' && goalsFor === 0 && step !== 'teamGoals') return false;
     if (s === 'pathChoice' && goalsAgainst === 0 && step !== 'pathChoice') return false;
     if (s === 'opponentGoals' && goalsAgainst === 0 && step !== 'opponentGoals') return false;
@@ -621,6 +643,19 @@ export default function MatchPlay() {
         </section>
       )}
 
+      {step === 'shootout' && (
+        <section className={styles.section}>
+          <ShootoutStep
+            teamName={teamName}
+            opponentName={match.opponent}
+            location={match.location}
+            takers={players.filter(p => [...starters, ...teamSubs.map(s => s.playerInId)].includes(p.id))}
+            shootout={shootout}
+            onChange={setShootout}
+          />
+        </section>
+      )}
+
       {step === 'ratings' && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Notas</h2>
@@ -706,7 +741,9 @@ export default function MatchPlay() {
           >
             {step === 'recap' && isEdit
               ? 'Salvar e continuar'
-              : step === 'stats' && !cleanMatchStats(matchStats)
+              : step === 'shootout' && !shootoutStarted
+                ? 'Não houve pênaltis'
+                : step === 'stats' && !cleanMatchStats(matchStats)
                 ? 'Pular etapa'
                 : 'Continuar'}
           </button>

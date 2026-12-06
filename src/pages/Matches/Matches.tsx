@@ -10,6 +10,9 @@ import { matchSignificanceLabel } from '../../types/Match';
 import { getHomeAway, locationLabel, currentSeasonCompletedMatches } from '../../utils/matchStats';
 import { missingDetailsLabel } from '../../utils/matchDetailStats';
 import styles from './Matches.module.css';
+import TeamCrest from '../../components/TeamCrest/TeamCrest';
+import { hasKnockoutStage } from '../../utils/competitionEngine';
+import { shootoutScore } from '../../utils/shootout';
 import Icon from '../../components/Icon/Icon';
 
 function resultLabel(result: string | null): { text: string; color: string } {
@@ -50,6 +53,7 @@ export default function MatchRegistration() {
     location: Match['location'];
     competition: string;
     significance: NonNullable<Match['significance']>;
+    secondLegDate?: string;
   }) {
     if (editingMatch) {
       updateScheduledMatch(editingMatch.id, data);
@@ -85,6 +89,7 @@ export default function MatchRegistration() {
         }}
         onSubmit={handleSubmit}
         competitions={competitionNames(state.seasonCompetitions)}
+        knockoutCompetitions={competitionNames(state.seasonCompetitions.filter(c => hasKnockoutStage(c.format)))}
         title={modalTitle}
         initialData={editingMatch ? {
           opponent: editingMatch.opponent,
@@ -132,7 +137,10 @@ export default function MatchRegistration() {
             {scheduled.map(match => (
               <div key={match.id} className={styles.matchCard}>
                 <div className={styles.matchTop}>
-                  <span className={styles.matchComp}>{match.competition}</span>
+                  <span className={styles.matchComp}>
+                    {match.competition}
+                    {match.tie ? ` · ${match.tie.leg === 1 ? 'Ida' : 'Volta'}` : ''}
+                  </span>
                   <span className={styles.matchDate}>
                     {new Date(`${match.date.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR')} · {locationLabel(match.location)}
                     {match.significance && match.significance !== 'normal'
@@ -141,9 +149,9 @@ export default function MatchRegistration() {
                   </span>
                 </div>
                 <div className={styles.matchMain}>
-                  <span className={styles.matchTeam}>{teamName}</span>
+                  <span className={styles.matchTeam}><TeamCrest name={teamName} size={22} /> {teamName}</span>
                   <span className={styles.matchVs}>×</span>
-                  <span className={styles.matchTeam}>{match.opponent}</span>
+                  <span className={styles.matchTeam}><TeamCrest name={match.opponent} size={22} /> {match.opponent}</span>
                 </div>
                 <div className={styles.matchActions}>
                   <button type="button" className={styles.editBtn} onClick={() => openEditMeta(match)}>
@@ -189,12 +197,16 @@ export default function MatchRegistration() {
                     </span>
                   </div>
                   <div className={styles.matchMain}>
-                    <span className={styles.matchTeam}>{ha.homeTeam}</span>
+                    <span className={styles.matchTeam}><TeamCrest name={ha.homeTeam} size={22} /> {ha.homeTeam}</span>
                     <span className={styles.matchScore}>{ha.homeGoals} – {ha.awayGoals}</span>
-                    <span className={styles.matchTeam}>{ha.awayTeam}</span>
+                    <span className={styles.matchTeam}><TeamCrest name={ha.awayTeam} size={22} /> {ha.awayTeam}</span>
                   </div>
                   <div className={styles.matchBottom}>
-                    <span className={styles.matchResult} style={{ color: res.color }}>{res.text}</span>
+                    <span className={styles.matchResult} style={{ color: res.color }}>
+                      {res.text}
+                      {match.shootout &&
+                        ` · pênaltis ${shootoutScore(match.shootout).us}×${shootoutScore(match.shootout).them}`}
+                    </span>
                     {match.goals.length > 0 && (
                       <span className={styles.matchScorers}>
                         <Icon name="goal" /> {match.goals.map(g => g.isOwnGoal ? `Gol Contra (${g.opponentScorerName})` : g.isPenalty ? `${g.playerName} (P)` : g.playerName).join(', ')}

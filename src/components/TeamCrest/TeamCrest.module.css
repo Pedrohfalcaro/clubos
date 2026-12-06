@@ -1,0 +1,54 @@
+.badge {
+  flex: none;
+  object-fit: contain;
+}
+
+.initials {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--border, #2a2838);
+  color: var(--text-h, #f0eef5);
+  font-weight: 700;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggestion {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--card-bg, #1a1925);
+  border: 1px solid var(--accent, #7c3aed);
+  border-radius: 8px;
+  color: var(--text-h, #f0eef5);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.suggestion span {
+  flex: 1;
+}
+
+.suggestion small {
+  opacity: 0.6;
+}

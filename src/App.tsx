@@ -29,6 +29,7 @@ import UnderConstruction from './pages/UnderConstruction/UnderConstruction';
 import Social from './pages/Social/Social';
 import PressConference from './pages/PressConference/PressConference';
 import AiSettings from './pages/AiSettings/AiSettings';
+import CompetitionUpdate from './pages/CompetitionUpdate/CompetitionUpdate';
 import ManagerPage from './pages/Manager/Manager';
 import Trophies from './pages/Trophies/Trophies';
 import Finance from './pages/Finance/Finance';
@@ -112,6 +113,7 @@ function CoachRoutes() {
     <Routes>
       <Route path="/match/:matchId/pulse" element={<PulseMatch />} />
       <Route path="/match/:matchId/play" element={<MatchPlay />} />
+      <Route path="/match/:matchId/competition" element={<CompetitionUpdate />} />
       <Route path="/training/play" element={<TrainingMatch kind="club" />} />
       <Route element={<Layout />}>
         <Route path="/training" element={<TrainingPit kind="club" />} />

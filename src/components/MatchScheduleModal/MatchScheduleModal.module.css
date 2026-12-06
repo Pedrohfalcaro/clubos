@@ -62,6 +62,19 @@
   border-color: var(--accent);
 }
 
+.field label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.field label.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 .hint {
   margin: 0;
   font-size: 11px;

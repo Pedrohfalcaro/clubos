@@ -94,6 +94,7 @@ export function createSeasonCompetition(
     leagueTable: overrides?.leagueTable,
     knockoutPhases: overrides?.knockoutPhases,
     knockoutStarted: overrides?.knockoutStarted,
+    tableMode: overrides?.tableMode,
   };
 
   if (hasLeagueStage(format) && !base.leagueTable) {
@@ -124,6 +125,7 @@ export function resetSeasonCompetitionForNewSeason(comp: SeasonCompetition): Sea
     shortName: comp.shortName,
     type: comp.type,
     format: comp.format,
+    tableMode: comp.tableMode,
   });
 }
 
@@ -167,6 +169,10 @@ export function migrateSeasonCompetitions(raw: unknown): SeasonCompetition[] {
           leagueTable: obj.leagueTable,
           knockoutPhases: obj.knockoutPhases,
           knockoutStarted: obj.knockoutStarted,
+          currentPosition: obj.currentPosition,
+          tableMode: obj.tableMode,
+          standings: obj.standings,
+          bracket: obj.bracket,
         }),
       );
     }

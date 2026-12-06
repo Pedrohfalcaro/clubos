@@ -127,6 +127,7 @@ import { currencySymbol } from '../types/Finance';
 import { newSocialPost } from '../types/Social';
 import type { PressConferenceDeltas, PressContext } from '../types/PressConference';
 import { nextPressFriction } from '../pressconference';
+import { oppositeLocation } from '../types/Competition';
 import type { PlayerPressConferenceDeltas, PlayerPressContext } from '../types/PlayerPressConference';
 import { pressSpecialDone } from '../utils/pressTriggers';
 import { getCategoryBreakdown, monthKeyFromDate } from '../utils/financeAnalytics';
@@ -396,7 +397,7 @@ type GameAction =
       archivePatches: { season: number; snapshot: SeasonPlayerSnapshot }[];
     }
   | { type: 'IMPORT_SEASON_ARCHIVE'; payload: SeasonImportPayload }
-  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors'>> }
+  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests'>> }
   // Transfers
   | { type: 'ADD_WATCHLIST'; player: WatchlistPlayer }
   | { type: 'REMOVE_WATCHLIST'; playerId: string }
@@ -627,7 +628,7 @@ interface GameContextValue {
     payload: SeasonImportPayload,
     options?: { replace?: boolean },
   ) => { ok: true } | { ok: false; reason: 'exists' };
-  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'kits' | 'lineupKitId'>>) => void;
+  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'kits' | 'lineupKitId'>>) => void;
   // Transfers
   addWatchlist: (player: WatchlistPlayer) => void;
   removeWatchlist: (playerId: string) => void;
@@ -1715,6 +1716,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
               opponentSubs: action.input.opponentSubs,
               description: action.input.description,
               stats: action.input.stats,
+              shootout: action.input.shootout,
               playerRatings: action.input.playerRatings,
               motmPlayerId: action.input.motmPlayerId,
               worstPlayerId: action.input.worstPlayerId,
@@ -2158,6 +2160,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
               opponentSubs: action.input.opponentSubs,
               description: action.input.description,
               stats: action.input.stats,
+              shootout: action.input.shootout,
               playerRatings: action.input.playerRatings,
               motmPlayerId: action.input.motmPlayerId,
               worstPlayerId: action.input.worstPlayerId,
@@ -4873,7 +4876,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
       season: state.season,
       significance: input.significance ?? 'normal',
     };
-    dispatch({ type: 'SCHEDULE_MATCH', match });
+    if (!input.secondLegDate) {
+      dispatch({ type: 'SCHEDULE_MATCH', match });
+      return id;
+    }
+    const tieId = `tie-${id}`;
+    dispatch({ type: 'SCHEDULE_MATCH', match: { ...match, tie: { id: tieId, leg: 1 } } });
+    dispatch({
+      type: 'SCHEDULE_MATCH',
+      match: {
+        ...match,
+        id: `${id}-volta`,
+        date: input.secondLegDate,
+        location: oppositeLocation(input.location),
+        tie: { id: tieId, leg: 2 },
+      },
+    });
     return id;
   }
 
@@ -5308,7 +5326,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }
 
-  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors'>>) {
+  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests'>>) {
     dispatch({ type: 'UPDATE_TEAM', updates });
   }
 

@@ -106,6 +106,31 @@ export function oppositeLocation(loc?: MatchLocation): MatchLocation {
   return 'neutral';
 }
 
+/** Como o usuário quer atualizar a tabela depois dos jogos. */
+export type TableMode = 'simple' | 'full' | 'off';
+
+/** Tabela rápida: a ordem da lista é a classificação. */
+export interface StandingRow {
+  id: string;
+  teamName: string;
+  points: number;
+  isUserTeam?: boolean;
+}
+
+export interface BracketTie {
+  id: string;
+  home: string;
+  away: string;
+  winner?: 'home' | 'away';
+}
+
+/** Chaveamento completo, da primeira fase informada até a final. */
+export interface Bracket {
+  rounds: BracketTie[][];
+  /** Fases do clube já avançadas quando o chaveamento foi criado (evita premiar duas vezes). */
+  offset: number;
+}
+
 /** Competição da temporada — nome, cor no calendário e metadados. */
 export interface SeasonCompetition {
   id: string;
@@ -127,6 +152,9 @@ export interface SeasonCompetition {
    * Alimenta metas da diretoria do tipo `league_position`/`win_competition`.
    */
   currentPosition?: number | null;
+  tableMode?: TableMode;
+  standings?: StandingRow[];
+  bracket?: Bracket;
 }
 
 /** @deprecated Prefer SeasonCompetition — mantido por compatibilidade de imports. */

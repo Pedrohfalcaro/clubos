@@ -4,6 +4,7 @@ import { formationLabel } from './formations';
 import { ALL_STATS, autoMatchNumbers, percent, statValue } from './matchDetailStats';
 import { getHomeAway, locationLabel } from './matchStats';
 import { buildMatchTimeline, formatTimelineMinute } from './matchTimeline';
+import { shootoutScore } from './shootout';
 import { styleLabel } from './tacticalStyles';
 
 const EVENT_LABELS: Record<string, string> = {
@@ -32,6 +33,11 @@ export function buildMatchText(match: Match, teamName: string, names: Map<string
     'RESULTADO',
     `${homeTeam} ${homeGoals} x ${awayGoals} ${awayTeam}`,
   ];
+  if (match.tie) lines.push(match.tie.leg === 1 ? 'Jogo de ida' : 'Jogo de volta');
+  if (match.shootout) {
+    const { us, them } = shootoutScore(match.shootout);
+    lines.push(`Pênaltis: ${away ? them : us} x ${away ? us : them}`);
+  }
 
   const lineup = match.lineup;
   const listNames = (ids: string[]) => ids.map(id => names.get(id)).filter(Boolean).join(', ');
