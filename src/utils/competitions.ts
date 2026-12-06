@@ -172,7 +172,8 @@ export function migrateSeasonCompetitions(raw: unknown): SeasonCompetition[] {
           currentPosition: obj.currentPosition,
           tableMode: obj.tableMode,
           standings: obj.standings,
-          bracket: obj.bracket,
+          removedTeams: (item as SeasonCompetition).removedTeams,
+        bracket: obj.bracket,
         }),
       );
     }

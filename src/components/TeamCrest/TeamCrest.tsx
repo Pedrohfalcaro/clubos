@@ -23,7 +23,7 @@ export default function TeamCrest({ name, size = 22, lookup = true }: Props) {
   const [broken, setBroken] = useState('');
 
   useEffect(() => {
-    if (!lookup || isUser || saved != null || !team) return;
+    if (!lookup || saved != null || !team) return;
     let cancelled = false;
     searchTeam(name).then(result => {
       // Automático só com nome idêntico; parecidos precisam de confirmação no campo
@@ -32,7 +32,7 @@ export default function TeamCrest({ name, size = 22, lookup = true }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [name, key, lookup, isUser, saved, team]);
+  }, [name, key, lookup, saved, team]);
 
   const badge = saved ?? (found?.key === key ? found.badge : undefined);
 
@@ -41,15 +41,6 @@ export default function TeamCrest({ name, size = 22, lookup = true }: Props) {
     updateTeam({ crests: { ...team.crests, [key]: found.badge } });
   }, [team, saved, found, key, updateTeam]);
 
-  if (isUser) {
-    return (
-      <ClubCrest
-        primary={team.primaryColor ?? DEFAULT_PRIMARY}
-        secondary={team.secondaryColor ?? DEFAULT_SECONDARY}
-        size={size}
-      />
-    );
-  }
   if (badge && badge !== broken) {
     return (
       <img
@@ -60,6 +51,16 @@ export default function TeamCrest({ name, size = 22, lookup = true }: Props) {
         alt=""
         loading="lazy"
         onError={() => setBroken(badge)}
+      />
+    );
+  }
+  // Sem escudo, o clube do usuário aparece com as próprias cores
+  if (isUser) {
+    return (
+      <ClubCrest
+        primary={team.primaryColor ?? DEFAULT_PRIMARY}
+        secondary={team.secondaryColor ?? DEFAULT_SECONDARY}
+        size={size}
       />
     );
   }

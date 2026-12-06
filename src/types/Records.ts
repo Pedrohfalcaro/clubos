@@ -34,7 +34,7 @@ export interface RecordTable {
   metric: RecordMetric;
   /** 'foreign' = só conta/aceita atletas com `nationality` diferente da do clube. Default 'all'. */
   scope?: RecordScope;
-  /** Ordenado desc por `value`, máx. 10 entradas. */
+  /** Ordenado desc por `value`, máx. 50 entradas. */
   entries: RecordEntry[];
 }
 

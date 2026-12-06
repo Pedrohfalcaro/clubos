@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGame } from '../../context/GameContext';
 import ClubCrest from '../../components/ClubCrest/ClubCrest';
+import TeamCrest from '../../components/TeamCrest/TeamCrest';
 import MatchComplementModal from '../../components/MatchComplementModal/MatchComplementModal';
 import MatchRecapModal from '../../components/MatchRecapModal/MatchRecapModal';
 import { SideNames, StatRow } from '../../components/MatchStats/StatBar';
@@ -333,11 +334,16 @@ export default function TeamData() {
       style={dataColorVars(state.team)}
     >
       <header className={styles.header} data-pdf="">
-        <ClubCrest
-          primary={state.team?.primaryColor ?? DEFAULT_PRIMARY}
-          secondary={state.team?.secondaryColor ?? DEFAULT_SECONDARY}
-          size={44}
-        />
+        {/* A imagem externa não entra no PDF; na exportação vão as cores */}
+        {exporting ? (
+          <ClubCrest
+            primary={state.team?.primaryColor ?? DEFAULT_PRIMARY}
+            secondary={state.team?.secondaryColor ?? DEFAULT_SECONDARY}
+            size={44}
+          />
+        ) : (
+          <TeamCrest name={teamName} size={44} />
+        )}
         <div className={styles.headerText}>
           <h1>Dados do time</h1>
           <p>{exporting ? `${teamName} · ${filterText} · gerado em ${new Date().toLocaleDateString('pt-BR')}` : teamName}</p>

@@ -2,6 +2,7 @@
 
 Este documento lista as seções e funcionalidades planejadas para o ClubOS, incluindo o que já está disponível e o que está em construção.
 
+> **Data & IA Update (v1.8):** [`data-ia-v1.8.md`](./data-ia-v1.8.md)  
 > **LiveLife (v1.2):** [`livelife-v1.2.md`](./livelife-v1.2.md)  
 > **Modo Jogador (spec original):** [`modo-jogador.md`](./modo-jogador.md)  
 > **Modo Seleção / Dual Career (v1.4):** [`selecao-nacional.md`](./selecao-nacional.md)  
@@ -116,4 +117,6 @@ Ver [`MELHORIAS_FUTURAS.md`](../LiveLife%20-%20Desenvolvimento/MELHORIAS_FUTURAS
 | `1.3` Financial Update | Dashboard financeiro, rating bancário, teto de gastos |
 | `1.4` International Duty Update | Modo Seleção / Dual Career — Datas FIFA, convocação, tática e partidas próprias, ranking FIFA, Pulse Internacional |
 | `1.5` Player Career Update | Aprofundamento do Modo Jogador — clock pessoal, Pulse pessoal, coletivas, redes sociais, sala de troféus e relacionamentos transparentes |
-| **`1.6` Locker Room Update** | Modo Jogador — aba Time (Metas mensais + Elenco de colegas com moral própria), Competições com editar/remover, motor de partida redesenhado sem escalação, popup de novidades |
+| `1.6` Locker Room Update | Modo Jogador — aba Time (Metas mensais + Elenco de colegas com moral própria), Competições com editar/remover, motor de partida redesenhado sem escalação, popup de novidades |
+| `1.7` Training Update | Treinamento jogável em 2D, características, uniformes e subposições |
+| **`1.8` Data & IA Update** | Dados de partida e do time, imprensa com IA, tabela e chaveamento pós-jogo, ida e volta, pênaltis e escudos |

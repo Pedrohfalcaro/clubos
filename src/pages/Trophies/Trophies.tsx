@@ -8,6 +8,9 @@ import type { RecordMetric, RecordScope, RecordTable } from '../../types/Records
 import { RECORD_METRIC_LABELS } from '../../types/Records';
 import { isForeignPlayer, liveTableEntries, playerCumulativeValue } from '../../utils/records';
 import styles from './Trophies.module.css';
+import ClubMarks from './ClubMarks';
+import RecordImport from './RecordImport';
+import { campaign } from '../../utils/clubMarks';
 
 function positionLabel(a: TeamAchievement): string {
   if (a.isTitle) return 'Campeão';
@@ -48,6 +51,7 @@ function RecordCard({
   onRemoveTable,
 }: RecordCardProps) {
   const [mode, setMode] = useState<'text' | 'player'>('player');
+  const [expanded, setExpanded] = useState(false);
   const [label, setLabel] = useState('');
   const [value, setValue] = useState('0');
   const [playerId, setPlayerId] = useState('');
@@ -98,7 +102,7 @@ function RecordCard({
       {liveEntries.length === 0 ? (
         <p className={styles.emptyInline}>Nenhum registro ainda.</p>
       ) : (
-        liveEntries.map((entry, i) => (
+        liveEntries.slice(0, expanded ? undefined : 10).map((entry, i) => (
           <div key={entry.id} className={styles.recordRow}>
             <span className={styles.recordPos}>{i + 1}º</span>
             <span className={styles.recordName}>{entry.label}</span>
@@ -108,6 +112,12 @@ function RecordCard({
             </button>
           </div>
         ))
+      )}
+
+      {liveEntries.length > 10 && (
+        <button type="button" className={styles.removeBtn} onClick={() => setExpanded(v => !v)}>
+          {expanded ? 'Mostrar só os 10' : `Ver os ${liveEntries.length}`}
+        </button>
       )}
 
       <form className={styles.addEntryForm} onSubmit={submit}>
@@ -167,13 +177,15 @@ export default function Trophies() {
   const navigate = useNavigate();
   const team = state.team;
 
-  const [tab, setTab] = useState<'trophies' | 'records'>('trophies');
+  const [tab, setTab] = useState<'trophies' | 'marks' | 'records'>('trophies');
   const [showForm, setShowForm] = useState(false);
   const [competition, setCompetition] = useState('');
   const [season, setSeason] = useState(String(state.season));
   const [position, setPosition] = useState('1');
   const [note, setNote] = useState('');
   const [showNewTable, setShowNewTable] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [extraTrophy, setExtraTrophy] = useState('');
   const [newTableName, setNewTableName] = useState('');
   const [newTableMetric, setNewTableMetric] = useState<RecordMetric>('goals');
   const [newTableScope, setNewTableScope] = useState<RecordScope>('all');
@@ -188,6 +200,14 @@ export default function Trophies() {
   const others = list.filter(a => !a.isTitle);
 
   const compOptions = state.seasonCompetitions.map(c => c.name);
+  // Troféus de competições fora da temporada atual também ficam na estante
+  const cabinetRows = [
+    ...state.seasonCompetitions.map(c => ({ key: c.id, name: c.name, color: c.color })),
+    ...(team?.trophyCabinet ?? [])
+      .filter(e => !compOptions.includes(e.competitionName))
+      .map(e => ({ key: e.competitionName, name: e.competitionName, color: '#d4a017' })),
+  ];
+  const history = campaign(state.matches);
   const totalTrophies = (team?.trophyCabinet ?? []).reduce((s, e) => s + e.titles, 0);
 
   function submitManual(e: React.FormEvent) {
@@ -263,6 +283,13 @@ export default function Trophies() {
         </button>
         <button
           type="button"
+          className={`${styles.tab} ${tab === 'marks' ? styles.tabActive : ''}`}
+          onClick={() => setTab('marks')}
+        >
+          Marcas
+        </button>
+        <button
+          type="button"
           className={`${styles.tab} ${tab === 'records' ? styles.tabActive : ''}`}
           onClick={() => setTab('records')}
         >
@@ -270,18 +297,35 @@ export default function Trophies() {
         </button>
       </nav>
 
-      {tab === 'trophies' ? (
+      {tab === 'marks' ? (
+        <ClubMarks />
+      ) : tab === 'trophies' ? (
         <>
+          <div className={styles.marks}>
+            {[
+              ['Títulos', totalTrophies],
+              ['Vices', list.filter(a => !a.isTitle && a.position === 2).length],
+              ['Jogos', history.games],
+              ['Vitórias', history.wins],
+              ['Aproveitamento', `${history.rate}%`],
+            ].map(([label, value]) => (
+              <article key={label} className={styles.mark}>
+                <span>{label}</span>
+                <strong>{value}</strong>
+              </article>
+            ))}
+          </div>
+
           <section>
             <h2 className={styles.sectionTitle}>Troféus por competição</h2>
-            {state.seasonCompetitions.length === 0 ? (
+            {cabinetRows.length === 0 ? (
               <p className={styles.emptyInline}>Nenhuma competição cadastrada ainda.</p>
             ) : (
               <div>
-                {state.seasonCompetitions.map(comp => {
+                {cabinetRows.map(comp => {
                   const count = team.trophyCabinet?.find(e => e.competitionName === comp.name)?.titles ?? 0;
                   return (
-                    <div key={comp.id} className={styles.compRow}>
+                    <div key={comp.key} className={styles.compRow}>
                       <span className={styles.compDot} style={{ background: comp.color }} />
                       <span className={styles.compName}>{comp.name}</span>
                       <input
@@ -302,6 +346,27 @@ export default function Trophies() {
                 })}
               </div>
             )}
+            <form
+              className={styles.addEntryForm}
+              onSubmit={e => {
+                e.preventDefault();
+                const name = extraTrophy.trim();
+                if (!name) return;
+                const count = team.trophyCabinet?.find(c => c.competitionName === name)?.titles ?? 0;
+                setTrophyCount(name, count + 1);
+                setExtraTrophy('');
+              }}
+            >
+              <input
+                value={extraTrophy}
+                onChange={e => setExtraTrophy(e.target.value)}
+                placeholder="Outra taça"
+                aria-label="Outra taça"
+              />
+              <button type="submit" className={styles.smallBtn}>
+                Adicionar taça
+              </button>
+            </form>
           </section>
 
           <section>
@@ -401,10 +466,17 @@ export default function Trophies() {
                 </p>
               )}
             </div>
-            <button type="button" className={styles.btnPrimary} onClick={() => setShowNewTable(v => !v)}>
-              {showNewTable ? 'Cancelar' : 'Criar recorde'}
-            </button>
+            <div className={styles.headerActions}>
+              <button type="button" className={styles.btnGhost} onClick={() => setShowImport(v => !v)}>
+                {showImport ? 'Fechar importação' : 'Importar JSON'}
+              </button>
+              <button type="button" className={styles.btnPrimary} onClick={() => setShowNewTable(v => !v)}>
+                {showNewTable ? 'Cancelar' : 'Criar recorde'}
+              </button>
+            </div>
           </div>
+
+          {showImport && <RecordImport />}
 
           {showNewTable && (
             <form className={styles.form} onSubmit={submitNewTable}>

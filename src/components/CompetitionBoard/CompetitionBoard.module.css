@@ -306,3 +306,15 @@
   color: var(--text-h);
   text-align: center;
 }
+
+.rename {
+  align-self: flex-end;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}

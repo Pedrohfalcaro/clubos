@@ -127,6 +127,8 @@ import { currencySymbol } from '../types/Finance';
 import { newSocialPost } from '../types/Social';
 import type { PressConferenceDeltas, PressContext } from '../types/PressConference';
 import { nextPressFriction } from '../pressconference';
+import { crestKey } from '../services/teamCrests';
+import { renameInCompetitions } from '../utils/teamRename';
 import { oppositeLocation } from '../types/Competition';
 import type { PlayerPressConferenceDeltas, PlayerPressContext } from '../types/PlayerPressConference';
 import { pressSpecialDone } from '../utils/pressTriggers';
@@ -257,6 +259,7 @@ type GameAction =
   | { type: 'ADD_RECORD_ENTRY'; tableId: string; entry: RecordEntry }
   | { type: 'REMOVE_RECORD_ENTRY'; tableId: string; entryId: string }
   | { type: 'REMOVE_RECORD_TABLE'; tableId: string }
+  | { type: 'SET_RECORD_TABLES'; tables: RecordTable[] }
   | { type: 'DISMISS_RECORD_ALERT'; alertId: string }
   | { type: 'SET_HOME_NATIONALITY'; country: string }
   | {
@@ -397,7 +400,7 @@ type GameAction =
       archivePatches: { season: number; snapshot: SeasonPlayerSnapshot }[];
     }
   | { type: 'IMPORT_SEASON_ARCHIVE'; payload: SeasonImportPayload }
-  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests'>> }
+  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory'>> }
   // Transfers
   | { type: 'ADD_WATCHLIST'; player: WatchlistPlayer }
   | { type: 'REMOVE_WATCHLIST'; playerId: string }
@@ -498,6 +501,7 @@ interface GameContextValue {
   ) => void;
   removeRecordEntry: (tableId: string, entryId: string) => void;
   removeRecordTable: (tableId: string) => void;
+  setRecordTables: (tables: RecordTable[]) => void;
   dismissRecordAlert: (alertId: string) => void;
   startCareer: (
     seasonCompetitions: string[] | SeasonCompetition[],
@@ -628,7 +632,7 @@ interface GameContextValue {
     payload: SeasonImportPayload,
     options?: { replace?: boolean },
   ) => { ok: true } | { ok: false; reason: 'exists' };
-  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'kits' | 'lineupKitId'>>) => void;
+  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory' | 'kits' | 'lineupKitId'>>) => void;
   // Transfers
   addWatchlist: (player: WatchlistPlayer) => void;
   removeWatchlist: (playerId: string) => void;
@@ -952,6 +956,10 @@ function gameReducer(state: GameState, action: GameAction): GameState {
             : t,
         ),
       };
+    }
+
+    case 'SET_RECORD_TABLES': {
+      return { ...state, records: action.tables };
     }
 
     case 'REMOVE_RECORD_TABLE': {
@@ -3555,7 +3563,20 @@ function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'UPDATE_TEAM': {
       if (!state.team) return state;
-      return { ...state, team: { ...state.team, ...action.updates } };
+      const team = { ...state.team, ...action.updates };
+      const renamed = !!action.updates.name && action.updates.name !== state.team.name;
+      if (!renamed) return { ...state, team };
+      // O escudo e as tabelas acompanham o novo nome
+      const oldKey = crestKey(state.team.name);
+      const badge = team.crests?.[oldKey];
+      if (badge && !team.crests?.[crestKey(team.name)]) {
+        team.crests = { ...team.crests, [crestKey(team.name)]: badge };
+      }
+      return {
+        ...state,
+        team,
+        seasonCompetitions: renameInCompetitions(state.seasonCompetitions, state.team.name, team.name),
+      };
     }
 
     // ─── Transfers ─────────────────────────────────────────────────────────────
@@ -4651,6 +4672,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'REMOVE_RECORD_ENTRY', tableId, entryId });
   }
 
+  function setRecordTables(tables: RecordTable[]) {
+    dispatch({ type: 'SET_RECORD_TABLES', tables });
+  }
+
   function removeRecordTable(tableId: string) {
     dispatch({ type: 'REMOVE_RECORD_TABLE', tableId });
   }
@@ -5326,7 +5351,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }
 
-  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests'>>) {
+  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory'>>) {
     dispatch({ type: 'UPDATE_TEAM', updates });
   }
 
@@ -5755,6 +5780,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         addRecordEntry,
         removeRecordEntry,
         removeRecordTable,
+        setRecordTables,
         dismissRecordAlert,
         setHomeNationality,
         startCareer,

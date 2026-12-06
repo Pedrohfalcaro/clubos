@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { AI_MODELS, loadAiSettings, saveAiSettings, type AiSettings as Settings } from '../../ai/aiSettings';
 import { describeAiError, testAiKey } from '../../ai/pressRoom';
+import { useGame } from '../../context/GameContext';
 import styles from './AiSettings.module.css';
 
+const BACKSTORY_LIMIT = 3000;
+
 export default function AiSettings() {
+  const { state, updateTeam } = useGame();
+  const backstory = state.team?.aiBackstory ?? '';
   const [settings, setSettings] = useState(loadAiSettings);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
@@ -83,6 +88,25 @@ export default function AiSettings() {
           </p>
         )}
       </section>
+
+      {state.team && (
+        <section className={styles.card}>
+          <label className={styles.field}>
+            <span>Resumo até aqui (opcional)</span>
+            <textarea
+              rows={8}
+              maxLength={BACKSTORY_LIMIT}
+              value={backstory}
+              onChange={e => updateTeam({ aiBackstory: e.target.value })}
+              placeholder="Ex.: Assumi o clube em julho, na zona de rebaixamento. Ganhamos o clássico na volta, o camisa 9 virou ídolo e a torcida ainda cobra a eliminação na copa."
+            />
+          </label>
+          <p className={styles.note}>
+            Para quem começa a usar a IA no meio da temporada: conte o que a imprensa precisa saber.
+            Salva sozinho, junto do seu clube, e vai em toda coletiva. {backstory.length}/{BACKSTORY_LIMIT}
+          </p>
+        </section>
+      )}
 
       <section className={styles.card}>
         <h2>Como conseguir a chave</h2>

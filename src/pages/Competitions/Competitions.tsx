@@ -39,6 +39,7 @@ import { formatMoney, newLedgerEntry } from '../../utils/finance';
 import { describeLeagueGoalForCompetition } from '../../utils/boardGoals';
 import GoalSetupModal from '../../components/GoalSetupModal/GoalSetupModal';
 import styles from './Competitions.module.css';
+import { crestKey } from '../../services/teamCrests';
 import KnockoutBoard from '../../components/CompetitionBoard/KnockoutBoard';
 import LeagueBoard from '../../components/CompetitionBoard/LeagueBoard';
 import boardStyles from '../../components/CompetitionBoard/CompetitionBoard.module.css';
@@ -161,6 +162,7 @@ export default function Competitions() {
         matches,
         comp.name,
         season,
+        comp.removedTeams,
       );
       if (!leagueTablesEqual(comp.leagueTable, synced)) {
         updateCompetition(comp.id, { leagueTable: synced });
@@ -233,6 +235,7 @@ export default function Competitions() {
       knockoutStarted: fresh.knockoutStarted,
       currentPosition: null,
       standings: undefined,
+      removedTeams: undefined,
       bracket: undefined,
     });
   }
@@ -279,8 +282,18 @@ export default function Competitions() {
   }
 
   function removeTableTeam(comp: SeasonCompetition, rowId: string) {
-    const table = (comp.leagueTable ?? []).filter(r => r.id !== rowId || r.isUserTeam);
-    patchComp(comp, { leagueTable: table });
+    const row = comp.leagueTable?.find(r => r.id === rowId);
+    if (!row) return;
+    patchComp(comp, {
+      leagueTable: (comp.leagueTable ?? []).filter(r => r.id !== rowId),
+      removedTeams: [...new Set([...(comp.removedTeams ?? []), crestKey(row.teamName)])],
+    });
+  }
+
+  /** Nome antigo de uma linha editada também não deve voltar pelas partidas. */
+  function finishRename(comp: SeasonCompetition, before: string, after: string) {
+    if (!before || crestKey(before) === crestKey(after)) return;
+    patchComp(comp, { removedTeams: [...new Set([...(comp.removedTeams ?? []), crestKey(before)])] });
   }
 
   function updatePhase(
@@ -746,9 +759,18 @@ export default function Competitions() {
             </div>
           )}
 
-          {showLeague && (comp.tableMode === 'simple' || comp.tableMode === 'full') && (
+          {showLeague && comp.tableMode !== 'off' && (
             <div className={styles.block}>
               <h3 className={styles.blockTitle}>Classificação</h3>
+              {(() => {
+                const goalInfo = describeLeagueGoalForCompetition(comp, board.goals, season);
+                if (!goalInfo) return null;
+                return (
+                  <span className={styles.goalBadge} style={{ color: goalInfo.onTrack ? '#22c55e' : '#ef4444' }}>
+                    {goalInfo.label}
+                  </span>
+                );
+              })()}
               <LeagueBoard
                 key={comp.id}
                 comp={comp}
@@ -759,14 +781,17 @@ export default function Competitions() {
             </div>
           )}
 
-          {showLeague && comp.tableMode !== 'simple' && comp.tableMode !== 'full' && (
+          {showLeague && comp.tableMode === 'off' && (
             <div className={styles.block}>
               <div className={boardStyles.modes}>
                 <button type="button" className={boardStyles.mode} onClick={() => patchComp(comp, { tableMode: 'simple' })}>
-                  Usar tabela simples
+                  Simples
                 </button>
                 <button type="button" className={boardStyles.mode} onClick={() => patchComp(comp, { tableMode: 'full' })}>
-                  Usar tabela completa
+                  Completa
+                </button>
+                <button type="button" className={boardStyles.modeOn} aria-current="true">
+                  Detalhada
                 </button>
               </div>
               <div className={styles.blockHead}>
@@ -849,6 +874,10 @@ export default function Competitions() {
                             <input
                               className={styles.cellInput}
                               value={row.teamName}
+                              readOnly={row.teamName === myTeamName}
+                              title={row.teamName === myTeamName ? 'O nome do seu clube é mudado na Diretoria' : undefined}
+                              onFocus={e => (e.target.dataset.before = e.target.value)}
+                              onBlur={e => finishRename(comp, e.target.dataset.before ?? '', e.target.value)}
                               onChange={e =>
                                 updateTableRow(comp, row.id, 'teamName', e.target.value)
                               }
@@ -880,7 +909,7 @@ export default function Competitions() {
                             <button
                               type="button"
                               className={styles.iconBtn}
-                              disabled={!!row.isUserTeam}
+                              disabled={row.teamName === myTeamName}
                               title="Remover time"
                               onClick={() => removeTableTeam(comp, row.id)}
                             >

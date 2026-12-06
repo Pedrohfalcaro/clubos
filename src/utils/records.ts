@@ -4,7 +4,9 @@ import type { RecordAlert, RecordEntry, RecordMetric, RecordTable } from '../typ
 import { recordMetricValue } from '../types/Records';
 import { uid } from './matchEvents';
 
-const MAX_RECORD_ENTRIES = 10;
+const MAX_RECORD_ENTRIES = 50;
+/** Só mudanças dentro do top 10 viram aviso no Dashboard. */
+const ALERT_POSITIONS = 10;
 
 /** true = jogador tem nacionalidade definida e diferente da nacionalidade oficial do clube. */
 export function isForeignPlayer(player: Player, homeNationality?: string | null): boolean {
@@ -111,7 +113,7 @@ export function recalcRecordTables(
     const sorted = computeTableEntries(table, playerById, matches, homeNationality);
 
     sorted.forEach((entry, i) => {
-      if (!entry.playerId) return;
+      if (!entry.playerId || i >= ALERT_POSITIONS) return;
       const prevPos = prevPositions.get(entry.playerId);
       if (prevPos === undefined || prevPos > i) {
         const player = playerById.get(entry.playerId);

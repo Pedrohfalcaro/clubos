@@ -4,7 +4,7 @@ import { useGame } from '../../context/GameContext';
 import { boardStatus, PRIORITY_LABELS } from '../../types/Board';
 import type { BoardGoal, BoardGoalKind, BoardGoalPriority } from '../../types/Board';
 import type { SeasonCompetition } from '../../types/Competition';
-import ClubCrest from '../../components/ClubCrest/ClubCrest';
+import CrestPicker from '../../components/TeamCrest/CrestPicker';
 import { DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../../utils/clubColors';
 import { formatMoney, newLedgerEntry } from '../../utils/finance';
 import { downloadSaveBackup } from '../../utils/backup';
@@ -591,7 +591,6 @@ export default function Board() {
           <p className={styles.editTitle}>Identidade do clube</p>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <ClubCrest primary={primaryColor} secondary={secondaryColor} size={52} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className={styles.formGroup}>
                 <label className={styles.formLabel}>Nome do clube</label>
@@ -604,6 +603,8 @@ export default function Board() {
               </div>
             </div>
           </div>
+
+          <CrestPicker />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div className={styles.formGroup}>

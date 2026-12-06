@@ -7,6 +7,8 @@ import type {
   SeasonCompetition,
 } from '../types/Competition';
 import { uid } from './matchEvents';
+import { crestKey } from '../services/teamCrests';
+import { dropStaleUserRows } from './teamRename';
 
 export function defaultFormatForType(type: CompetitionType): CompetitionFormat {
   if (type === 'cup') return 'knockout';
@@ -108,9 +110,10 @@ export function syncLeagueTable(
   matches: Match[],
   competitionName: string,
   season?: number,
+  removed: string[] = [],
 ): CompetitionTableRow[] {
   const auto = standingsMapFromMatches(teamName, matches, competitionName, season);
-  const prev = existing ?? [];
+  const prev = dropStaleUserRows(existing ?? [], teamName, r => r.matches);
   const byName = new Map(prev.map(r => [r.teamName.trim().toLowerCase(), r]));
   const result: CompetitionTableRow[] = [];
   const seen = new Set<string>();
@@ -152,6 +155,7 @@ export function syncLeagueTable(
 
   for (const [name, row] of auto) {
     if (name === teamName) continue;
+    if (removed.includes(crestKey(name)) && !byName.has(name.trim().toLowerCase())) continue;
     pushMerged(name, row);
   }
 

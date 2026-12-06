@@ -154,6 +154,8 @@ export interface SeasonCompetition {
   currentPosition?: number | null;
   tableMode?: TableMode;
   standings?: StandingRow[];
+  /** Adversários tirados da tabela, para não voltarem a partir das partidas. */
+  removedTeams?: string[];
   bracket?: Bracket;
 }
 

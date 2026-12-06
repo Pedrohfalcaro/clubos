@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Tutorial from '../../components/Tutorial/Tutorial';
-import ClubCrest from '../../components/ClubCrest/ClubCrest';
+import TeamCrest from '../../components/TeamCrest/TeamCrest';
 import NationalOnboarding, {
   type NationalOnboardingInput,
 } from '../../components/NationalOnboarding/NationalOnboarding';
 import { useGame } from '../../context/GameContext';
 import { calcPlayerAverageRating, getHomeAway, locationLabel } from '../../utils/matchStats';
-import { DEFAULT_PRIMARY, DEFAULT_SECONDARY } from '../../utils/clubColors';
 import { WELCOME_TUTORIAL, hasSeenWelcome, markWelcomeSeen } from '../../utils/tutorials';
 import { formatMoney, wageBill, runwayMonths } from '../../utils/finance';
 import { suggestPayrollBridgeLoan } from '../../utils/clubLoans';
@@ -449,12 +448,7 @@ export default function Dashboard() {
         <div className={styles.heroGlow} aria-hidden />
         <div className={styles.heroMain}>
           <div className={styles.heroBrand}>
-            <ClubCrest
-              primary={team.primaryColor ?? DEFAULT_PRIMARY}
-              secondary={team.secondaryColor ?? DEFAULT_SECONDARY}
-              size={44}
-              title={team.name}
-            />
+            <TeamCrest name={team.name} size={44} />
             <div>
               <p className={styles.heroEyebrow}>
                 Temporada {state.season}

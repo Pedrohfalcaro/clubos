@@ -177,12 +177,13 @@ export default function PressConference() {
       formerPlayers: state.formerPlayers,
       posts: state.social.posts,
       teamName: state.team?.name ?? 'Clube',
-      managerName: state.manager?.name,
+      manager: state.manager,
       season: state.season,
       boardConfidence: state.team?.boardConfidence,
       supporterConfidence: state.team?.supporterConfidence,
       mediaConfidence: state.team?.mediaConfidence,
       pressFriction,
+      backstory: state.team?.aiBackstory,
       competition: state.seasonCompetitions.find(c => c.name === targetMatch!.competition),
     });
   }

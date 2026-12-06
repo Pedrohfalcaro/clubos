@@ -50,8 +50,16 @@
   color: var(--text-h);
 }
 
+.field textarea {
+  resize: vertical;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
 .field input,
-.field select {
+.field select,
+.field textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 10px 12px;

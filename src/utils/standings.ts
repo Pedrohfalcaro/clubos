@@ -1,7 +1,9 @@
 /** Tabela rápida: só ordem (simples) ou ordem e pontos (completa). */
 import type { SeasonCompetition, StandingRow } from '../types/Competition';
 import type { Match } from '../types/Match';
+import { crestKey } from '../services/teamCrests';
 import { rowPoints, sortLeagueTable } from './competitionEngine';
+import { dropStaleUserRows } from './teamRename';
 import { uid } from './matchEvents';
 
 const key = (name: string) => name.trim().toLowerCase();
@@ -21,7 +23,7 @@ export function buildStandings(
         points: rowPoints(row),
         isUserTeam: row.isUserTeam,
       }));
-  const rows = [...base];
+  const rows = [...dropStaleUserRows(base, userTeam, r => r.points)];
   const known = new Set(rows.map(r => key(r.teamName)));
   const add = (teamName: string, isUserTeam?: boolean) => {
     if (!teamName.trim() || known.has(key(teamName))) return;
@@ -31,7 +33,7 @@ export function buildStandings(
   add(userTeam, true);
   for (const m of matches) {
     if (m.competition === comp.name && m.status === 'completed' && (m.season == null || m.season === season)) {
-      add(m.opponent);
+      if (!comp.removedTeams?.includes(crestKey(m.opponent))) add(m.opponent);
     }
   }
   return rows;

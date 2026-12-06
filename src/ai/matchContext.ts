@@ -1,5 +1,6 @@
 /** Dossiê da partida enviado à IA: o jogo em si e o momento do clube. */
 import { KNOCKOUT_STAGE_LABELS, type SeasonCompetition } from '../types/Competition';
+import type { Manager } from '../types/Manager';
 import type { Match } from '../types/Match';
 import type { Player } from '../types/Player';
 import type { SocialPost } from '../types/Social';
@@ -12,13 +13,14 @@ export interface MatchContextInput {
   formerPlayers: Player[];
   posts: SocialPost[];
   teamName: string;
-  managerName?: string;
+  manager?: Manager | null;
   season: string | number;
   boardConfidence?: number;
   supporterConfidence?: number;
   mediaConfidence?: number;
   pressFriction?: number;
   competition?: SeasonCompetition;
+  backstory?: string;
 }
 
 const OUTCOME = { win: 'vitória', draw: 'empate', loss: 'derrota' } as const;
@@ -26,6 +28,19 @@ const OUTCOME = { win: 'vitória', draw: 'empate', loss: 'derrota' } as const;
 function resultLine(m: Match): string {
   const outcome = m.result ? OUTCOME[m.result] : '';
   return `${m.date.slice(0, 10)} ${m.competition}: ${outcome} ${m.goalsFor}x${m.goalsAgainst} contra ${m.opponent}`;
+}
+
+/** O perfil que o usuário escreveu na tela do técnico (contatos ficam de fora). */
+function managerLines(manager: Manager | null | undefined): string[] {
+  const text = (value?: string) => value?.trim().slice(0, 800);
+  const who = [manager?.nationality?.trim(), manager?.age ? `${manager.age} anos` : ''].filter(Boolean).join(', ');
+  const awards = manager?.awards?.map(a => `${a.title} (${a.season})`).join(', ');
+  return [
+    `Técnico: ${manager?.name?.trim() || 'não informado'}${who ? ` (${who})` : ''}`,
+    ...(text(manager?.bio) ? [`Biografia do técnico: ${text(manager?.bio)}`] : []),
+    ...(text(manager?.tacticalNotes) ? [`Ideias de jogo do técnico: ${text(manager?.tacticalNotes)}`] : []),
+    ...(awards ? [`Prêmios individuais: ${awards}`] : []),
+  ];
 }
 
 /** Onde o clube está na competição depois deste jogo. */
@@ -71,10 +86,14 @@ export function buildMatchContext(input: MatchContextInput): string {
 
   return [
     `Clube: ${teamName}`,
-    `Técnico: ${input.managerName?.trim() || 'não informado'}`,
+    ...managerLines(input.manager),
     `Temporada: ${input.season}`,
     `Confiança (0 a 100): diretoria ${input.boardConfidence ?? 50}, torcida ${input.supporterConfidence ?? 50}, mídia ${input.mediaConfidence ?? 50}`,
     `Atrito com a imprensa (0 a 100): ${input.pressFriction ?? 0}`,
+    ...section(
+      'HISTÓRIA ATÉ AQUI (contada pelo técnico; pode ser anterior aos jogos listados abaixo)',
+      input.backstory?.trim() ? [input.backstory.trim()] : [],
+    ),
     '',
     'PARTIDA DE HOJE',
     buildMatchText(match, teamName, names),

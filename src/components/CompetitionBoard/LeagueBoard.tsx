@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import QuickTable from './QuickTable';
 import { useGame } from '../../context/GameContext';
+import { crestKey } from '../../services/teamCrests';
 import type { SeasonCompetition, StandingRow, TableMode } from '../../types/Competition';
 import type { SocialPost } from '../../types/Social';
 import { leagueHeadline } from '../../utils/competitionHeadlines';
@@ -24,6 +25,7 @@ export default function LeagueBoard({ comp, matchId, offLabel, saveLabel, onSave
   const [rows, setRows] = useState<StandingRow[]>(() =>
     buildStandings(comp, teamName, state.matches, state.season),
   );
+  const [initial] = useState(() => rows.map(r => crestKey(r.teamName)));
   const [saved, setSaved] = useState(false);
 
   function setMode(next: TableMode) {
@@ -34,7 +36,10 @@ export default function LeagueBoard({ comp, matchId, offLabel, saveLabel, onSave
 
   function save() {
     const position = userPosition(rows, teamName);
-    updateCompetition(comp.id, { standings: rows, tableMode: mode, currentPosition: position });
+    // Quem saiu (ou foi renomeado) não volta pelas partidas registradas
+    const current = new Set(rows.map(r => crestKey(r.teamName)));
+    const removedTeams = [...new Set([...(comp.removedTeams ?? []), ...initial])].filter(k => !current.has(k));
+    updateCompetition(comp.id, { standings: rows, tableMode: mode, currentPosition: position, removedTeams });
     const news =
       position != null
         ? leagueHeadline({

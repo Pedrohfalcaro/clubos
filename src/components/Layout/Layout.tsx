@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
 import { useAuth } from '../../context/AuthContext';
 import Tutorial from '../Tutorial/Tutorial';
-import ClubCrest from '../ClubCrest/ClubCrest';
+import TeamCrest from '../TeamCrest/TeamCrest';
 import {
   SECTION_TUTORIALS,
   hasSeenSection,
@@ -125,7 +125,7 @@ export default function Layout() {
     <>
       <div className={styles.brand}>
         {state.team ? (
-          <ClubCrest primary={primary} secondary={secondary} size={26} title={state.team.name} />
+          <TeamCrest name={state.team.name} size={26} />
         ) : (
           <span className={styles.brandIcon}>⬡</span>
         )}
@@ -143,7 +143,7 @@ export default function Layout() {
       {state.team && (
         <div className={styles.club}>
           <div className={styles.clubRow}>
-            <ClubCrest primary={primary} secondary={secondary} size={32} />
+            <TeamCrest name={state.team.name} size={32} />
             <div>
               <p className={styles.clubLabel}>Clube Atual</p>
               <p className={styles.clubName}>{state.team.name}</p>

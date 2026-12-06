@@ -16,6 +16,7 @@ interface Props {
 export default function QuickTable({ rows, withPoints, onChange }: Props) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [newTeam, setNewTeam] = useState('');
+  const [renaming, setRenaming] = useState(false);
   const latest = useRef(rows);
 
   useEffect(() => {
@@ -67,9 +68,12 @@ export default function QuickTable({ rows, withPoints, onChange }: Props) {
 
   return (
     <div className={styles.table}>
+      <button type="button" className={styles.rename} aria-pressed={renaming} onClick={() => setRenaming(v => !v)}>
+        {renaming ? 'Concluir edição' : 'Editar nomes'}
+      </button>
       <ol className={styles.rows}>
         {rows.map((row, i) => {
-          const draggable = !withPoints || tied(i);
+          const draggable = !renaming && (!withPoints || tied(i));
           return (
             <li
               key={row.id}
@@ -103,8 +107,20 @@ export default function QuickTable({ rows, withPoints, onChange }: Props) {
                 {draggable ? '⠿' : ''}
               </button>
               <span className={styles.position}>{i + 1}</span>
-              <TeamCrest name={row.teamName} />
-              <span className={styles.name}>{row.teamName}</span>
+              {renaming && !row.isUserTeam ? (
+                <span className={styles.name}>
+                  <TeamNameInput
+                    value={row.teamName}
+                    label={`Nome do time na posição ${i + 1}`}
+                    onChange={teamName => onChange(rows.map(r => (r.id === row.id ? { ...r, teamName } : r)))}
+                  />
+                </span>
+              ) : (
+                <>
+                  <TeamCrest name={row.teamName} />
+                  <span className={styles.name}>{row.teamName}</span>
+                </>
+              )}
               {withPoints && (
                 <span className={styles.points}>
                   <button type="button" className={styles.minus} onClick={() => addPoints(row.id, -1)} aria-label={`Tirar ponto de ${row.teamName}`}>

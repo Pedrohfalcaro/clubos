@@ -38,6 +38,8 @@ export interface Team {
   dataColors?: { us?: string; them?: string };
   /** Escudos de outros clubes, por nome normalizado (URL da imagem; '' = sem escudo). */
   crests?: Record<string, string>;
+  /** Contado pelo técnico para a IA: o que aconteceu antes dos registros do ClubOS. */
+  aiBackstory?: string;
   /** Uniformes (1º, 2º e opcionalmente 3º) — independentes das cores do clube. */
   kits?: Kit[];
   /** Uniforme escolhido para a escalação/tática (id de `kits`); vazio = o 1º. */

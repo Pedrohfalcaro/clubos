@@ -515,3 +515,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+.marks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.mark {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--tr-card);
+  border: 1px solid var(--tr-border);
+}
+
+.mark span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tr-accent);
+}
+
+.mark strong {
+  font-family: var(--tr-display);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--tr-text-h);
+}
+
+.mark p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.form + .recordsGrid {
+  margin-top: 16px;
+}
