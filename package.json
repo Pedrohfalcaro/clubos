@@ -13,6 +13,7 @@
     "training:calibrate": "node scripts/trainingCalibration.ts 200 all"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "firebase": "^12.16.0",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",

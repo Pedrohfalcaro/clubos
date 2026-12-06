@@ -335,6 +335,7 @@ type GameAction =
   | { type: 'ADD_TRAINING_SESSION'; session: TrainingSession }
   | { type: 'ADD_NATIONAL_TRAINING_SESSION'; session: TrainingSession }
   | { type: 'ADD_SOCIAL_POST'; post: SocialPost }
+  | { type: 'APPLY_AI_MATCH_POSTS'; matchId: string; posts: SocialPost[] }
   | { type: 'MARK_SOCIAL_SEEN' }
   | {
       type: 'APPLY_PRESS_CONFERENCE';
@@ -346,6 +347,7 @@ type GameAction =
       playerMorale?: { playerId: string; delta: number }[];
       aggressiveCount?: number;
       specialDoneKey?: string;
+      quotes?: string[];
     }
   | {
       type: 'APPLY_PLAYER_PRESS_CONFERENCE';
@@ -581,6 +583,7 @@ interface GameContextValue {
   addTrainingSession: (session: TrainingSession) => void;
   addNationalTrainingSession: (session: TrainingSession) => void;
   addSocialPost: (post: SocialPost) => void;
+  applyAiMatchPosts: (matchId: string, posts: SocialPost[]) => void;
   markSocialSeen: () => void;
   applyPressConference: (input: {
     context: PressContext;
@@ -591,6 +594,7 @@ interface GameContextValue {
     playerMorale?: { playerId: string; delta: number }[];
     aggressiveCount?: number;
     specialDoneKey?: string;
+    quotes?: string[];
   }) => void;
   applyPlayerPressConference: (input: {
     context: PlayerPressContext;
@@ -1855,7 +1859,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       });
       const social: SocialState = {
         ...state.social,
-        posts: [headline, ...state.social.posts].slice(0, 200),
+        posts: [{ ...headline, origin: 'auto' as const }, ...state.social.posts].slice(0, 200),
         unseenCount: state.social.unseenCount + 1,
       };
 
@@ -1903,6 +1907,20 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
+    case 'APPLY_AI_MATCH_POSTS': {
+      if (!state.matches.some(m => m.id === action.matchId)) return state;
+      // Sai a manchete pronta (e uma geração anterior); coletiva e recordes ficam
+      const kept = state.social.posts.filter(p => p.matchId !== action.matchId || !p.origin);
+      return {
+        ...state,
+        social: {
+          ...state.social,
+          posts: [...action.posts, ...kept].slice(0, 200),
+          unseenCount: state.social.unseenCount + action.posts.length,
+        },
+      };
+    }
+
     case 'MARK_SOCIAL_SEEN':
       return {
         ...state,
@@ -1921,6 +1939,7 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         playerMorale = [],
         aggressiveCount = 0,
         specialDoneKey,
+        quotes = [],
       } = action;
 
       const newBoard = clampConfidence(
@@ -1984,19 +2003,22 @@ function gameReducer(state: GameState, action: GameAction): GameState {
             });
 
       const pressMatch = matchId ? state.matches.find(m => m.id === matchId) : undefined;
+      const pressBody = buildPressConferenceBody({
+        context,
+        teamName: state.team.name,
+        opponent: pressMatch?.opponent,
+        summary,
+        deltas,
+        aggressiveCount,
+        pressFriction,
+      });
       const post = newSocialPost({
         date: dateStr,
         type: 'headline',
         content: headline,
-        body: buildPressConferenceBody({
-          context,
-          teamName: state.team.name,
-          opponent: pressMatch?.opponent,
-          summary,
-          deltas,
-          aggressiveCount,
-          pressFriction,
-        }),
+        body: quotes.length
+          ? `${pressBody} Declarações: ${quotes.map(q => `"${q}"`).join(' ')}`
+          : pressBody,
         headlineStyle: 'journalistic',
         author: 'Gazeta ClubOS',
         matchId,
@@ -4954,6 +4976,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'UPDATE_PULSE_SETTINGS', settings });
   }
 
+  function applyAiMatchPosts(matchId: string, posts: SocialPost[]) {
+    dispatch({ type: 'APPLY_AI_MATCH_POSTS', matchId, posts });
+  }
+
   function addSocialPost(post: SocialPost) {
     dispatch({ type: 'ADD_SOCIAL_POST', post });
   }
@@ -4971,6 +4997,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     playerMorale?: { playerId: string; delta: number }[];
     aggressiveCount?: number;
     specialDoneKey?: string;
+    quotes?: string[];
   }) {
     forceCloudRef.current = true;
     dispatch({ type: 'APPLY_PRESS_CONFERENCE', ...input });
@@ -5765,6 +5792,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         addTrainingSession,
         addNationalTrainingSession,
         addSocialPost,
+        applyAiMatchPosts,
         markSocialSeen,
         applyPressConference,
         applyPlayerPressConference,

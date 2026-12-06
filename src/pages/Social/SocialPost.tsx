@@ -7,12 +7,14 @@ const TYPE_LABEL: Record<SocialPostType['type'], string> = {
   headline: 'Manchete',
   coach_post: 'Técnico',
   player_news: 'Elenco',
+  fan_post: 'Torcida',
 };
 
 const TYPE_CLASS: Record<SocialPostType['type'], string> = {
   headline: styles.postHeadline,
   coach_post: styles.postCoach,
   player_news: styles.postPlayer,
+  fan_post: styles.postFan,
 };
 
 function formatDate(iso: string): string {

@@ -1,6 +1,6 @@
 import type { ActiveStoryArc, StoryArcHistoryEntry } from './StoryArc';
 
-export type SocialPostType = 'headline' | 'coach_post' | 'player_news';
+export type SocialPostType = 'headline' | 'coach_post' | 'player_news' | 'fan_post';
 
 /** Estilo editorial da manchete automática. */
 export type HeadlineStyle =
@@ -24,6 +24,8 @@ export interface SocialPost {
   author: string;
   likes: number;
   matchId?: string;
+  /** 'auto' = manchete pronta do jogo, substituída quando a IA escreve; 'ai' = escrito pela IA. */
+  origin?: 'auto' | 'ai';
   /** Story Arc — amarra o post a um arco narrativo. */
   arcId?: string;
   arcStep?: number;

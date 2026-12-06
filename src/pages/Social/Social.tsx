@@ -14,6 +14,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'arc', label: 'Arcos' },
   { id: 'coach_post', label: 'Técnico' },
   { id: 'player_news', label: 'Elenco' },
+  { id: 'fan_post', label: 'Torcida' },
 ];
 
 const MAX_LEN = 280;

@@ -63,6 +63,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/social', label: 'ClubOSocial' },
       { to: '/press-conference', label: 'Coletivas' },
+      { to: '/ia', label: 'Imprensa com IA' },
       { to: '/under/social-jogadores', label: 'Jogadores' },
     ],
   },

@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
+import { isAiOn, loadAiSettings } from '../../ai/aiSettings';
+import { buildMatchContext } from '../../ai/matchContext';
+import { packToPosts, postMatchPack } from '../../ai/postMatch';
+import { describeAiError, generatePressPack, judgeAnswer } from '../../ai/pressRoom';
 import {
   buildPressSituation,
   pickPressQuestions,
   runPressConference,
 } from '../../pressconference';
-import type { PressConferenceResult, PressContext } from '../../types/PressConference';
+import type { PressConferenceResult, PressContext, PressQuestion } from '../../types/PressConference';
 import { wageBill } from '../../utils/finance';
 import { contextLabel } from '../../utils/pressTriggers';
 import styles from './PressConference.module.css';
@@ -39,7 +43,7 @@ function DeltaCell({ label, value }: { label: string; value: number }) {
 }
 
 export default function PressConference() {
-  const { state, applyPressConference } = useGame();
+  const { state, applyPressConference, applyAiMatchPosts } = useGame();
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
@@ -142,7 +146,7 @@ export default function PressConference() {
     state.recordAlerts,
   ]);
 
-  const questions = useMemo(() => {
+  const templateQuestions = useMemo(() => {
     if (!situation) return [];
     return pickPressQuestions(situation, 3);
   }, [situation]);
@@ -151,14 +155,99 @@ export default function PressConference() {
   const [answers, setAnswers] = useState<string[]>([]);
   const [result, setResult] = useState<PressConferenceResult | null>(null);
 
-  function choose(optionId: string) {
+  // Coletiva pós-jogo escrita pela IA (se houver chave configurada)
+  const [ai] = useState(loadAiSettings);
+  const [aiSkipped, setAiSkipped] = useState(false);
+  const [aiQuestions, setAiQuestions] = useState<PressQuestion[] | null>(null);
+  const [aiError, setAiError] = useState('');
+  const [aiAttempt, setAiAttempt] = useState(0);
+  const [ownAnswer, setOwnAnswer] = useState('');
+  const [judging, setJudging] = useState(false);
+  const [followUpUsed, setFollowUpUsed] = useState(false);
+
+  const aiActive =
+    context === 'post_match' && !!targetMatch && !alreadyDone && !aiSkipped && isAiOn(ai);
+  const questions = aiActive ? aiQuestions ?? [] : templateQuestions;
+
+  function dossier(): string {
+    return buildMatchContext({
+      match: targetMatch!,
+      matches: state.matches,
+      players: state.players,
+      formerPlayers: state.formerPlayers,
+      posts: state.social.posts,
+      teamName: state.team?.name ?? 'Clube',
+      managerName: state.manager?.name,
+      season: state.season,
+      boardConfidence: state.team?.boardConfidence,
+      supporterConfidence: state.team?.supporterConfidence,
+      mediaConfidence: state.team?.mediaConfidence,
+      pressFriction,
+    });
+  }
+
+  useEffect(() => {
+    if (!aiActive || !targetMatch) return;
+    let cancelled = false;
+    const date = (state.currentDate ?? targetMatch.date).slice(0, 10);
+    // As publicações entram no Social mesmo que o técnico saia antes de a IA terminar
+    postMatchPack(
+      targetMatch,
+      () => generatePressPack(ai, dossier()),
+      pack => applyAiMatchPosts(targetMatch.id, packToPosts(pack, targetMatch.id, date, targetMatch.result === 'win')),
+    )
+      .then(pack => {
+        if (!cancelled) setAiQuestions(pack.questions);
+      })
+      .catch(error => {
+        if (!cancelled) setAiError(describeAiError(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // O dossiê é uma foto do momento: não regenerar quando o estado mudar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiActive, targetMatch?.id, aiAttempt]);
+
+  async function answerInOwnWords() {
+    const answer = ownAnswer.trim();
+    const current = questions[step];
+    if (!answer || !current || judging) return;
+    setJudging(true);
+    setAiError('');
+    try {
+      const judged = await judgeAnswer(ai, {
+        dossier: dossier(),
+        question: current.prompt,
+        answer,
+        allowFollowUp: !followUpUsed,
+      });
+      const list = questions.map((q, i) =>
+        i === step ? { ...q, options: [...q.options, judged.option] } : q,
+      );
+      if (judged.followUp) {
+        list.splice(step + 1, 0, judged.followUp);
+        setFollowUpUsed(true);
+      }
+      setAiQuestions(list);
+      setOwnAnswer('');
+      choose(judged.option.id, list);
+    } catch (error) {
+      setAiError(describeAiError(error));
+    } finally {
+      setJudging(false);
+    }
+  }
+
+  function choose(optionId: string, list: PressQuestion[] = questions) {
     const nextAnswers = [...answers, optionId];
     setAnswers(nextAnswers);
-    if (step + 1 >= questions.length) {
+    setAiError('');
+    if (step + 1 >= list.length) {
       const out = runPressConference({
         context,
         matchResult: targetMatch?.result ?? null,
-        questions,
+        questions: list,
         answers: nextAnswers,
         teamName: state.team?.name ?? 'Clube',
         opponent: targetMatch?.opponent,
@@ -177,6 +266,9 @@ export default function PressConference() {
         playerMorale: out.playerMorale,
         aggressiveCount: out.aggressiveCount,
         specialDoneKey: context === 'story_arc' ? undefined : specialKey,
+        quotes: aiActive
+          ? list.flatMap((q, i) => q.options.find(o => o.id === nextAnswers[i])?.label ?? [])
+          : undefined,
       });
       setResult(out);
     } else {
@@ -356,6 +448,40 @@ export default function PressConference() {
   }
 
   const q = questions[step];
+  if (aiActive && !aiQuestions) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <p className={styles.eyebrow}>LiveLife · LIFE</p>
+          <h1 className={styles.brand}>Coletiva</h1>
+          <p className={styles.meta}>
+            {contextLabel(context)} · vs {targetMatch?.opponent}
+          </p>
+        </header>
+        <div className={styles.empty} role="status">
+          {aiError || 'A imprensa está analisando a partida e preparando as perguntas…'}
+          <div className={styles.actions} style={{ marginTop: 16 }}>
+            {aiError && (
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => {
+                  setAiError('');
+                  setAiAttempt(n => n + 1);
+                }}
+              >
+                Tentar de novo
+              </button>
+            )}
+            <button type="button" className={styles.btnGhost} onClick={() => setAiSkipped(true)}>
+              Usar perguntas padrão
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!q) {
     return (
       <div className={styles.page}>
@@ -399,12 +525,39 @@ export default function PressConference() {
               key={opt.id}
               type="button"
               className={styles.option}
+              disabled={judging}
               onClick={() => choose(opt.id)}
             >
               {opt.label}
             </button>
           ))}
         </div>
+
+        {aiActive && (
+          <div className={styles.own}>
+            <label className={styles.ownLabel} htmlFor="own-answer">
+              Ou responda com as suas palavras
+            </label>
+            <textarea
+              id="own-answer"
+              className={styles.ownInput}
+              rows={3}
+              maxLength={400}
+              value={ownAnswer}
+              disabled={judging}
+              onChange={e => setOwnAnswer(e.target.value)}
+            />
+            {aiError && <p className={styles.neg}>{aiError}</p>}
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              disabled={judging || !ownAnswer.trim()}
+              onClick={answerInOwnWords}
+            >
+              {judging ? 'A imprensa está reagindo…' : 'Responder'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
