@@ -50,6 +50,7 @@ import PathChoiceStep from './steps/PathChoiceStep';
 import EventsStep from './steps/EventsStep';
 import MatchRecapStep from './steps/MatchRecapStep';
 import MatchStatsStep from './steps/MatchStatsStep';
+import CopyMatchButton from '../../components/CopyMatchButton/CopyMatchButton';
 import MatchStatsComparison from '../../components/MatchStats/MatchStatsComparison';
 import { autoMatchNumbers, cleanMatchStats } from '../../utils/matchDetailStats';
 import styles from './MatchPlay.module.css';
@@ -300,14 +301,13 @@ export default function MatchPlay() {
     else setStep('events');
   }
 
-  function handleFinish() {
-    if (!match) return;
+  function buildInput(matchId: string) {
     const starterIds = formation.map(f => f.playerId);
     const enteredIds = teamSubs.map(s => s.playerInId).filter(Boolean);
     const playerMatches = [...new Set([...starterIds, ...enteredIds])];
 
-    const input = {
-      matchId: match.id,
+    return {
+      matchId,
       goalsFor,
       goalsAgainst,
       goals: buildGoalEvents(teamGoals, players),
@@ -327,7 +327,11 @@ export default function MatchPlay() {
       worstPlayerId: worstPlayerId ?? undefined,
       stats: cleanMatchStats(matchStats),
     };
+  }
 
+  function handleFinish() {
+    if (!match) return;
+    const input = buildInput(match.id);
     if (isEdit) {
       updateCompletedMatch(input);
       navigate('/dashboard');
@@ -681,6 +685,11 @@ export default function MatchPlay() {
               auto={autoNumbers()}
             />
           )}
+          <CopyMatchButton
+            match={{ ...match, ...buildInput(match.id) }}
+            teamName={teamName}
+            className={styles.copyBtn}
+          />
         </section>
       )}
 

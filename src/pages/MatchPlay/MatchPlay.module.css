@@ -161,6 +161,17 @@
   cursor: pointer;
 }
 
+.copyBtn {
+  align-self: center;
+  padding: 10px 20px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  color: var(--text-h);
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .nextBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

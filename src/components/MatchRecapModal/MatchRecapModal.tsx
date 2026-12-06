@@ -11,6 +11,7 @@ import {
 } from '../../utils/matchTimeline';
 import styles from './MatchRecapModal.module.css';
 import Icon from '../Icon/Icon';
+import CopyMatchButton from '../CopyMatchButton/CopyMatchButton';
 import MatchStatsComparison from '../MatchStats/MatchStatsComparison';
 import { autoMatchNumbers, missingDetailsLabel } from '../../utils/matchDetailStats';
 
@@ -238,6 +239,7 @@ export default function MatchRecapModal({
         )}
 
         <div className={styles.actions}>
+          <CopyMatchButton match={match} teamName={teamName ?? 'Nós'} className={styles.editBtn} />
           {onComplement && match.status === 'completed' && (
             <button type="button" className={styles.editBtn} onClick={onComplement}>
               {missingDetailsLabel(match) ?? 'Ajustar dados e notas'}
