@@ -44,6 +44,7 @@ import {
 import { RECORD_METRIC_LABELS } from '../../types/Records';
 import styles from './Dashboard.module.css';
 import pulseStyles from '../PulseMatch/PulseMatch.module.css';
+import WeeklyRecapCard from '../../components/WeeklyRecap/WeeklyRecapCard';
 import Icon from '../../components/Icon/Icon';
 
 function resultLabel(result: string | null): { text: string; className: string } {
@@ -541,6 +542,17 @@ export default function Dashboard() {
           Pulse
         </button>
       </nav>
+
+      {(state.livelife.chats?.unread.length ?? 0) > 0 && (
+        <button type="button" className={styles.quickBtn} onClick={() => navigate('/conversas')}>
+          <span className={styles.quickIcon}>✉</span>
+          {state.livelife.chats!.unread.length === 1
+            ? '1 mensagem esperando resposta'
+            : `${state.livelife.chats!.unread.length} conversas esperando resposta`}
+        </button>
+      )}
+
+      <WeeklyRecapCard />
 
       <div className={styles.scopeBar} role="tablist" aria-label="Período do histórico">
         {scopes.map(sOpt => (

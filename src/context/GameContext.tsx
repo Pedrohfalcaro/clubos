@@ -117,7 +117,12 @@ import {
 import { seedLiveLifeFinance } from '../utils/livelifeTemplates';
 import type { LiveLifeMeta } from '../types/LiveLife';
 import { createDefaultLiveLifeMeta } from '../types/LiveLife';
-import type { SocialPost, SocialState } from '../types/Social';
+import type { SocialComment, SocialPost, SocialState } from '../types/Social';
+import type { WeeklyRecap } from '../types/Recap';
+import { tickWeeklyRecap } from '../utils/weeklyRecap';
+import type { ChatJudgement } from '../types/Chat';
+import { tickChats } from '../utils/chat';
+import { markChatRead, resolveChatReply, sendChatMessage } from './chatActions';
 import { createDefaultSocialState } from '../types/Social';
 import { buildMatchHeadline } from '../utils/socialHeadlines';
 import { buildPlayerMatchHeadline } from '../utils/playerHeadlines';
@@ -341,6 +346,12 @@ type GameAction =
   | { type: 'ADD_SOCIAL_POST'; post: SocialPost }
   | { type: 'APPLY_AI_MATCH_POSTS'; matchId: string; posts: SocialPost[] }
   | { type: 'MARK_SOCIAL_SEEN' }
+  | { type: 'UPDATE_WEEKLY_RECAP'; id: string; patch: Partial<WeeklyRecap> }
+  | { type: 'CHAT_SEND'; threadId: string; text: string }
+  | { type: 'CHAT_REPLY'; threadId: string; reply: string; judgement: ChatJudgement }
+  | { type: 'CHAT_READ'; threadId: string }
+  | { type: 'ADD_SOCIAL_COMMENTS'; postId: string; parentId?: string; comments: SocialComment[] }
+  | { type: 'TOGGLE_SOCIAL_LIKE'; postId: string; commentId?: string }
   | {
       type: 'APPLY_PRESS_CONFERENCE';
       context: PressContext;
@@ -400,7 +411,7 @@ type GameAction =
       archivePatches: { season: number; snapshot: SeasonPlayerSnapshot }[];
     }
   | { type: 'IMPORT_SEASON_ARCHIVE'; payload: SeasonImportPayload }
-  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory'>> }
+  | { type: 'UPDATE_TEAM'; updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory' | 'chronicle'>> }
   // Transfers
   | { type: 'ADD_WATCHLIST'; player: WatchlistPlayer }
   | { type: 'REMOVE_WATCHLIST'; playerId: string }
@@ -590,6 +601,12 @@ interface GameContextValue {
   addSocialPost: (post: SocialPost) => void;
   applyAiMatchPosts: (matchId: string, posts: SocialPost[]) => void;
   markSocialSeen: () => void;
+  updateWeeklyRecap: (id: string, patch: Partial<WeeklyRecap>) => void;
+  sendChat: (threadId: string, text: string) => void;
+  replyChat: (threadId: string, reply: string, judgement: ChatJudgement) => void;
+  readChat: (threadId: string) => void;
+  addSocialComments: (postId: string, comments: SocialComment[], parentId?: string) => void;
+  toggleSocialLike: (postId: string, commentId?: string) => void;
   applyPressConference: (input: {
     context: PressContext;
     matchId?: string;
@@ -632,7 +649,7 @@ interface GameContextValue {
     payload: SeasonImportPayload,
     options?: { replace?: boolean },
   ) => { ok: true } | { ok: false; reason: 'exists' };
-  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory' | 'kits' | 'lineupKitId'>>) => void;
+  updateTeam: (updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory' | 'chronicle' | 'kits' | 'lineupKitId'>>) => void;
   // Transfers
   addWatchlist: (player: WatchlistPlayer) => void;
   removeWatchlist: (playerId: string) => void;
@@ -1931,6 +1948,74 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       };
     }
 
+    case 'ADD_SOCIAL_COMMENTS': {
+      const addTo = (list: SocialComment[]): SocialComment[] =>
+        list.map(c =>
+          c.id === action.parentId
+            ? { ...c, replies: [...(c.replies ?? []), ...action.comments] }
+            : c.replies
+              ? { ...c, replies: addTo(c.replies) }
+              : c,
+        );
+      return {
+        ...state,
+        social: {
+          ...state.social,
+          posts: state.social.posts.map(p =>
+            p.id !== action.postId
+              ? p
+              : {
+                  ...p,
+                  comments: action.parentId
+                    ? addTo(p.comments ?? [])
+                    : [...(p.comments ?? []), ...action.comments],
+                },
+          ),
+        },
+      };
+    }
+
+    case 'TOGGLE_SOCIAL_LIKE': {
+      const flip = <T extends { likes: number; liked?: boolean }>(x: T): T => ({
+        ...x,
+        liked: !x.liked,
+        likes: Math.max(0, x.likes + (x.liked ? -1 : 1)),
+      });
+      const flipIn = (list: SocialComment[]): SocialComment[] =>
+        list.map(c =>
+          c.id === action.commentId ? flip(c) : c.replies ? { ...c, replies: flipIn(c.replies) } : c,
+        );
+      return {
+        ...state,
+        social: {
+          ...state.social,
+          posts: state.social.posts.map(p => {
+            if (p.id !== action.postId) return p;
+            if (!action.commentId) return flip(p);
+            return { ...p, comments: flipIn(p.comments ?? []) };
+          }),
+        },
+      };
+    }
+
+    case 'UPDATE_WEEKLY_RECAP':
+      return {
+        ...state,
+        livelife: {
+          ...state.livelife,
+          recaps: (state.livelife.recaps ?? []).map(r => (r.id === action.id ? { ...r, ...action.patch } : r)),
+        },
+      };
+
+    case 'CHAT_SEND':
+      return { ...state, ...sendChatMessage(state, action.threadId, action.text) };
+
+    case 'CHAT_REPLY':
+      return { ...state, ...resolveChatReply(state, action.threadId, action.reply, action.judgement) };
+
+    case 'CHAT_READ':
+      return { ...state, ...markChatRead(state, action.threadId) };
+
     case 'MARK_SOCIAL_SEEN':
       return {
         ...state,
@@ -3000,6 +3085,44 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         ...finance,
         health: computeFinancialHealth({ finance, players, currentDate: result.nextDate }),
       };
+
+      // Conversas: cobra promessas e, às vezes, um jogador puxa assunto
+      const chatTick = tickChats({
+        chats: livelife.chats,
+        today: result.nextDate.slice(0, 10),
+        matches: state.matches,
+        players,
+      });
+      livelife = { ...livelife, chats: chatTick.chats };
+      if (Object.keys(chatTick.moraleByPlayer).length) {
+        players = players.map(p => {
+          const delta = chatTick.moraleByPlayer[p.id];
+          return delta ? { ...p, morale: Math.max(0, Math.min(100, Math.round((p.morale ?? 70) + delta))) } : p;
+        });
+      }
+      if (team && chatTick.boardDelta) {
+        const value = clampConfidence((team.boardConfidence ?? 50) + chatTick.boardDelta);
+        team = { ...team, boardConfidence: value };
+        board = {
+          ...board,
+          confidenceHistory: [
+            { date: result.nextDate, value, reason: 'Meta combinada com a diretoria' },
+            ...board.confidenceHistory,
+          ].slice(0, 50),
+        };
+      }
+
+      // "Semana no clube": a cada 7 dias de jogo fecha o recap da semana
+      livelife = tickWeeklyRecap({
+        livelife,
+        today: result.nextDate.slice(0, 10),
+        matches: state.matches,
+        players,
+        balance: finance.balance,
+        team: team ?? null,
+        posts: social.posts,
+        arc: social.activeArc,
+      });
 
       // Dia chegou no início de uma Data FIFA aberta — dispara o popup "Seguir para a
       // Seleção" no Dashboard (ver `pendingFifaWindowId` em GameState).
@@ -5031,6 +5154,30 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'MARK_SOCIAL_SEEN' });
   }
 
+  function updateWeeklyRecap(id: string, patch: Partial<WeeklyRecap>) {
+    dispatch({ type: 'UPDATE_WEEKLY_RECAP', id, patch });
+  }
+
+  function sendChat(threadId: string, text: string) {
+    dispatch({ type: 'CHAT_SEND', threadId, text });
+  }
+
+  function replyChat(threadId: string, reply: string, judgement: ChatJudgement) {
+    dispatch({ type: 'CHAT_REPLY', threadId, reply, judgement });
+  }
+
+  function readChat(threadId: string) {
+    dispatch({ type: 'CHAT_READ', threadId });
+  }
+
+  function addSocialComments(postId: string, comments: SocialComment[], parentId?: string) {
+    dispatch({ type: 'ADD_SOCIAL_COMMENTS', postId, parentId, comments });
+  }
+
+  function toggleSocialLike(postId: string, commentId?: string) {
+    dispatch({ type: 'TOGGLE_SOCIAL_LIKE', postId, commentId });
+  }
+
   function applyPressConference(input: {
     context: PressContext;
     matchId?: string;
@@ -5351,7 +5498,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }
 
-  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory'>>) {
+  function updateTeam(updates: Partial<Pick<Team, 'name' | 'primaryColor' | 'secondaryColor' | 'description' | 'fans' | 'dataColors' | 'crests' | 'aiBackstory' | 'chronicle'>>) {
     dispatch({ type: 'UPDATE_TEAM', updates });
   }
 
@@ -5838,6 +5985,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         addSocialPost,
         applyAiMatchPosts,
         markSocialSeen,
+        updateWeeklyRecap,
+        sendChat,
+        replyChat,
+        readChat,
+        addSocialComments,
+        toggleSocialLike,
         applyPressConference,
         applyPlayerPressConference,
         loadSavedGame,

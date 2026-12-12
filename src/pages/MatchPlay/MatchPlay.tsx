@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import FormationField from '../../components/FormationField/FormationField';
 import FormationPicker from '../../components/FormationPicker/FormationPicker';
@@ -57,6 +57,11 @@ import { emptyShootout, shootoutWinner } from '../../utils/shootout';
 import CopyMatchButton from '../../components/CopyMatchButton/CopyMatchButton';
 import MatchStatsComparison from '../../components/MatchStats/MatchStatsComparison';
 import { autoMatchNumbers, cleanMatchStats } from '../../utils/matchDetailStats';
+import LineupReactionPanel from '../../components/LineupReaction/LineupReactionPanel';
+import { careerMemory } from '../../ai/chronicle';
+import { isAiOn, loadAiSettings } from '../../ai/aiSettings';
+import { aiReaction, templateReaction, type LineupInput, type LineupReaction } from '../../ai/lineupReaction';
+import { newSocialPost } from '../../types/Social';
 import styles from './MatchPlay.module.css';
 
 type Step =
@@ -129,7 +134,7 @@ function sanitizeLineup(
 export default function MatchPlay() {
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
-  const { state, getMatch, completeMatch, updateCompletedMatch } = useGame();
+  const { state, getMatch, completeMatch, updateCompletedMatch, addSocialPost } = useGame();
 
   const match = matchId ? getMatch(matchId) : undefined;
   const isEdit = match?.status === 'completed';
@@ -358,6 +363,49 @@ export default function MatchPlay() {
     }
   }
 
+  // Repercussão da escalação (manchete + comentários) ao confirmar o time
+  const lineupSig = `${formationKey}:${formation.map(f => f.playerId).sort().join(',')}`;
+  const [reaction, setReaction] = useState<{ sig: string; loading: boolean; data?: LineupReaction } | null>(null);
+  const postedReaction = useRef(new Set<string>());
+  const reactionNow = reaction && reaction.sig === lineupSig ? reaction : null;
+
+  function startReaction() {
+    if (!match || !state.team) return;
+    const sig = lineupSig;
+    const input: LineupInput = {
+      teamName: state.team.name,
+      opponent: match.opponent,
+      competition: match.competition,
+      formationKey,
+      starters: formation.flatMap(f => players.find(p => p.id === f.playerId) ?? []),
+      bench: bench.flatMap(id => players.find(p => p.id === id) ?? []),
+      squad: players,
+      memory: careerMemory(state.team),
+    };
+    setReaction({ sig, loading: true });
+    const ai = loadAiSettings();
+    const run = isAiOn(ai)
+      ? aiReaction(ai, input, `lineup:${match.id}:${sig}`).catch(() => templateReaction(input))
+      : Promise.resolve(templateReaction(input));
+    void run.then(data => {
+      setReaction(cur => (cur && cur.sig === sig ? { sig, loading: false, data } : cur));
+      if (postedReaction.current.has(match.id)) return;
+      postedReaction.current.add(match.id);
+      addSocialPost(
+        newSocialPost({
+          date: (state.currentDate ?? match.date).slice(0, 10),
+          type: 'headline',
+          content: data.title,
+          body: data.body,
+          headlineStyle: 'journalistic',
+          author: 'Gazeta ClubOS',
+          matchId: match.id,
+          comments: data.comments,
+        }),
+      );
+    });
+  }
+
   function canContinue(): boolean {
     if (step === 'lineup') return lineupValid;
     if (step === 'score' && liveMode) {
@@ -376,8 +424,10 @@ export default function MatchPlay() {
   }
 
   function handleNext() {
-    if (step === 'lineup') setStep('score');
-    else if (step === 'score') {
+    if (step === 'lineup') {
+      if (!isEdit && !reactionNow) startReaction();
+      else setStep('score');
+    } else if (step === 'score') {
       if (liveMode) setStep(hasShootout ? 'shootout' : 'ratings');
       else goAfterScore();
     }
@@ -539,6 +589,7 @@ export default function MatchPlay() {
               ))}
             </ul>
           )}
+          {reactionNow && <LineupReactionPanel loading={reactionNow.loading} reaction={reactionNow.data} />}
         </section>
       )}
 
@@ -745,7 +796,9 @@ export default function MatchPlay() {
                 ? 'Não houve pênaltis'
                 : step === 'stats' && !cleanMatchStats(matchStats)
                 ? 'Pular etapa'
-                : 'Continuar'}
+                : step === 'lineup' && reactionNow
+                  ? 'Seguir para o jogo'
+                  : 'Continuar'}
           </button>
         </div>
       )}

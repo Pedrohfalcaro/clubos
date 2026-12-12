@@ -1,3 +1,6 @@
+import type { ChatState } from './Chat';
+import type { WeekSnapshot, WeeklyRecap } from './Recap';
+
 /** Metadados LiveLife persistidos no save. */
 export interface LiveLifeMeta {
   onboardingComplete: boolean;
@@ -14,6 +17,12 @@ export interface LiveLifeMeta {
   pressSpecialDoneKeys?: string[];
   /** Última versão do popup "O que há de novo" (Modo Jogador) já vista neste save. */
   seenUpdateVersion?: string;
+  /** Foto do clube no começo da semana atual (base do recap). */
+  weekSnapshot?: WeekSnapshot;
+  /** "Semana no clube": os últimos recaps, do mais novo ao mais antigo. */
+  recaps?: WeeklyRecap[];
+  /** Conversas com jogadores e diretoria, cota semanal e promessas. */
+  chats?: ChatState;
 }
 
 /** Versão da atualização atual — usada pelo popup "O que há de novo" do Modo Jogador. */

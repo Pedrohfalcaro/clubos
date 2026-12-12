@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AI_MODELS, loadAiSettings, saveAiSettings, type AiSettings as Settings } from '../../ai/aiSettings';
 import { describeAiError, testAiKey } from '../../ai/pressRoom';
+import { loadUsage, resetUsage, TASK_LABEL, type AiTask, type UsageReport } from '../../ai/core';
 import { useGame } from '../../context/GameContext';
 import styles from './AiSettings.module.css';
 
@@ -12,6 +13,8 @@ export default function AiSettings() {
   const [settings, setSettings] = useState(loadAiSettings);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  const [usage, setUsage] = useState<UsageReport>(loadUsage);
+  const usageRows = (Object.keys(TASK_LABEL) as AiTask[]).filter(t => usage[t]);
 
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch };
@@ -39,8 +42,10 @@ export default function AiSettings() {
         <h1 className={styles.title}>Imprensa com IA</h1>
         <p className={styles.lead}>
           Depois de cada partida, o Claude lê os dados do jogo e escreve manchetes, posts da
-          torcida e a coletiva. Você pode responder aos jornalistas com as suas palavras. Sem chave,
-          o ClubOS continua com os textos de sempre.
+          torcida e a coletiva. Ele também escreve as coletivas de pré-jogo, lesão, convocação e crise,
+          a repercussão da escalação, comentários, a “Semana no clube” e a crônica da carreira.
+          Você pode responder aos jornalistas com as suas palavras. Sem chave, o ClubOS continua com
+          os textos de sempre.
         </p>
       </header>
 
@@ -58,7 +63,7 @@ export default function AiSettings() {
         </label>
 
         <label className={styles.field}>
-          <span>Modelo</span>
+          <span>Modelo principal (textos longos; comentários e réplicas sempre usam o Haiku)</span>
           <select value={settings.model} onChange={e => update({ model: e.target.value as Settings['model'] })}>
             {AI_MODELS.map(m => (
               <option key={m.id} value={m.id}>
@@ -70,7 +75,7 @@ export default function AiSettings() {
 
         <label className={styles.toggle}>
           <input type="checkbox" checked={settings.enabled} onChange={e => update({ enabled: e.target.checked })} />
-          Usar a IA na coletiva pós-jogo
+          Usar a IA no jogo
         </label>
 
         <div className={styles.actions}>
@@ -107,6 +112,49 @@ export default function AiSettings() {
           </p>
         </section>
       )}
+
+      <section className={styles.card}>
+        <h2>Uso da IA neste navegador</h2>
+        {usageRows.length === 0 ? (
+          <p className={styles.note}>Nenhuma chamada ainda.</p>
+        ) : (
+          <table className={styles.usage}>
+            <thead>
+              <tr>
+                <th>Tarefa</th>
+                <th>Chamadas</th>
+                <th>Tokens (entrada / saída)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usageRows.map(t => (
+                <tr key={t}>
+                  <td>{TASK_LABEL[t]}</td>
+                  <td>{usage[t]!.calls}</td>
+                  <td>
+                    {usage[t]!.inputTokens.toLocaleString('pt-BR')} / {usage[t]!.outputTokens.toLocaleString('pt-BR')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div className={styles.actions}>
+          <button
+            type="button"
+            disabled={usageRows.length === 0}
+            onClick={() => {
+              resetUsage();
+              setUsage({});
+            }}
+          >
+            Zerar contador
+          </button>
+        </div>
+        <p className={styles.note}>
+          Contagem local, só informativa: o valor real cobrado está no painel da Anthropic.
+        </p>
+      </section>
 
       <section className={styles.card}>
         <h2>Como conseguir a chave</h2>

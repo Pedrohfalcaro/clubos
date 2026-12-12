@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
 import styles from './Manager.module.css';
 import Icon from '../../components/Icon/Icon';
+import ChronicleSection from './ChronicleSection';
 
 export default function ManagerPage() {
   const { state, updateManager } = useGame();
@@ -107,6 +108,8 @@ export default function ManagerPage() {
           {savedFlash ? <span className={styles.saved}>Salvo</span> : null}
         </div>
       </section>
+
+      <ChronicleSection />
 
       <section className={styles.card}>
         <h2 className={styles.cardTitle}>Prêmios individuais</h2>

@@ -14,6 +14,8 @@ import {
   DEFAULT_PRIMARY,
   DEFAULT_SECONDARY,
 } from '../../utils/clubColors';
+import { useChronicleWriter } from '../../hooks/useChronicleWriter';
+import { useRecapWriter } from '../../hooks/useRecapWriter';
 import styles from './Layout.module.css';
 import Icon, { type IconName } from '../Icon/Icon';
 
@@ -54,6 +56,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/calendar', label: 'Calendário' },
       { to: '/competitions', label: 'Competições' },
       { to: '/pulse', label: 'Pulse' },
+      { to: '/semana', label: 'Semana no clube' },
     ],
   },
   {
@@ -64,7 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/social', label: 'ClubOSocial' },
       { to: '/press-conference', label: 'Coletivas' },
       { to: '/ia', label: 'Imprensa com IA' },
-      { to: '/under/social-jogadores', label: 'Jogadores' },
+      { to: '/conversas', label: 'Conversas' },
     ],
   },
   {
@@ -80,12 +83,13 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const WIP_ROUTES = new Set([
-  '/under/social-jogadores',
   '/under/metas',
 ]);
 
 export default function Layout() {
   const { state, resetGame } = useGame();
+  useChronicleWriter();
+  useRecapWriter();
   const { cloudSyncError, lastCloudSyncAt } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -194,6 +198,9 @@ export default function Layout() {
                       }
                     >
                       {item.label}
+                      {item.to === '/conversas' && (state.livelife.chats?.unread.length ?? 0) > 0 && (
+                        <span className={styles.wipTag}>{state.livelife.chats!.unread.length}</span>
+                      )}
                       {WIP_ROUTES.has(item.to) && (
                         <span className={styles.wipTag}>soon</span>
                       )}

@@ -26,6 +26,8 @@ import TrainingPit from './pages/TrainingPit/TrainingPit';
 import TrainingMatch from './pages/TrainingMatch/TrainingMatch';
 import Competitions from './pages/Competitions/Competitions';
 import UnderConstruction from './pages/UnderConstruction/UnderConstruction';
+import Week from './pages/Week/Week';
+import Chats from './pages/Chats/Chats';
 import Social from './pages/Social/Social';
 import PressConference from './pages/PressConference/PressConference';
 import AiSettings from './pages/AiSettings/AiSettings';
@@ -126,6 +128,9 @@ function CoachRoutes() {
         <Route path="/tactics" element={<Tactics />} />
         <Route path="/competitions" element={<Competitions />} />
         <Route path="/pulse" element={<PulsePage />} />
+        <Route path="/semana" element={<Week />} />
+        <Route path="/conversas" element={<Chats />} />
+        <Route path="/under/social-jogadores" element={<Navigate to="/conversas" replace />} />
         <Route path="/financas" element={<Finance />} />
         <Route path="/diretoria" element={<Board />} />
         <Route path="/transferencias" element={<Transfers />} />

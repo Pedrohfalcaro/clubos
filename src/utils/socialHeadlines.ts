@@ -874,6 +874,7 @@ export function buildMatchHeadline(input: {
     headlineStyle: template.style,
     author: HEADLINE_STYLE_META[template.style].author,
     matchId: match.id,
+    mood: result,
     likes: result === 'win' ? 180 + Math.floor(Math.random() * 320) : 60 + Math.floor(Math.random() * 140),
   });
 }

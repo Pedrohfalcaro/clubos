@@ -19,6 +19,23 @@ export interface TeamStatistics {
   points: number;
 }
 
+/** Capítulo da história do clube, um por temporada fechada. */
+export interface CareerChapter {
+  season: number;
+  title: string;
+  text: string;
+  /** Fatos curtos que a IA deve lembrar. */
+  facts: string[];
+  /** false = texto montado pelo jogo (sem IA). */
+  aiWritten: boolean;
+}
+
+/** Memória da carreira: capítulos por temporada e o resumo corrente enviado à IA. */
+export interface CareerChronicle {
+  summary: string;
+  chapters: CareerChapter[];
+}
+
 export interface Team {
   id: string;
   name: string;
@@ -40,6 +57,8 @@ export interface Team {
   crests?: Record<string, string>;
   /** Contado pelo técnico para a IA: o que aconteceu antes dos registros do ClubOS. */
   aiBackstory?: string;
+  /** Crônica gerada ao fechar cada temporada (alimenta os prompts da IA). */
+  chronicle?: CareerChronicle;
   /** Uniformes (1º, 2º e opcionalmente 3º) — independentes das cores do clube. */
   kits?: Kit[];
   /** Uniforme escolhido para a escalação/tática (id de `kits`); vazio = o 1º. */

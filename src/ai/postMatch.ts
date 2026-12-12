@@ -6,6 +6,7 @@ import type { Match } from '../types/Match';
 import { newSocialPost, type SocialPost } from '../types/Social';
 import { HEADLINE_STYLE_META } from '../utils/socialHeadlines';
 import type { PressPack } from './pressRoom';
+import { toComments } from './socialAi';
 
 const STORAGE_KEY = 'clubos.ai.lastPack';
 const pending = new Map<string, Promise<PressPack>>();
@@ -61,6 +62,7 @@ export function packToPosts(pack: PressPack, matchId: string, date: string, won:
         author: HEADLINE_STYLE_META[h.style].author,
         matchId,
         likes: likes(160),
+        comments: toComments(h.comments, 4),
       }),
       origin: 'ai' as const,
     })),

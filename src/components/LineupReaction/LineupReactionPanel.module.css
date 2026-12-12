@@ -1,0 +1,12 @@
+.panel { margin-top: 16px; padding: 16px 18px; border: 1px solid #3a3320; border-top: 3px solid #f59e0b; border-radius: 6px 6px 14px 14px; background: rgba(245, 158, 11, 0.05); animation: lrIn 0.3s ease-out both; }
+@keyframes lrIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.eyebrow { margin: 0 0 8px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 700; color: #f59e0b; }
+.title { margin: 0 0 6px; font-size: 20px; line-height: 1.2; }
+.body { margin: 0 0 12px; font-size: 14px; line-height: 1.55; opacity: 0.9; }
+.comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.comments li { display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 4px 12px 12px 12px; background: rgba(255, 255, 255, 0.05); font-size: 13.5px; }
+.comments strong { font-size: 12px; }
+.note { margin: 10px 0 0; font-size: 11px; opacity: 0.6; }
+.loading { display: flex; align-items: center; gap: 10px; font-size: 14px; opacity: 0.85; }
+.spinner { width: 18px; height: 18px; border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: #f59e0b; border-radius: 50%; animation: lrSpin 0.8s linear infinite; }
+@keyframes lrSpin { to { transform: rotate(360deg); } }

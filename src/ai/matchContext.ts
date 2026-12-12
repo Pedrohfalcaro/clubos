@@ -31,7 +31,7 @@ function resultLine(m: Match): string {
 }
 
 /** O perfil que o usuário escreveu na tela do técnico (contatos ficam de fora). */
-function managerLines(manager: Manager | null | undefined): string[] {
+export function managerLines(manager: Manager | null | undefined): string[] {
   const text = (value?: string) => value?.trim().slice(0, 800);
   const who = [manager?.nationality?.trim(), manager?.age ? `${manager.age} anos` : ''].filter(Boolean).join(', ');
   const awards = manager?.awards?.map(a => `${a.title} (${a.season})`).join(', ');
@@ -91,7 +91,7 @@ export function buildMatchContext(input: MatchContextInput): string {
     `Confiança (0 a 100): diretoria ${input.boardConfidence ?? 50}, torcida ${input.supporterConfidence ?? 50}, mídia ${input.mediaConfidence ?? 50}`,
     `Atrito com a imprensa (0 a 100): ${input.pressFriction ?? 0}`,
     ...section(
-      'HISTÓRIA ATÉ AQUI (contada pelo técnico; pode ser anterior aos jogos listados abaixo)',
+      'HISTÓRIA ATÉ AQUI (contada pelo técnico e pela crônica da carreira; pode ser anterior aos jogos listados abaixo)',
       input.backstory?.trim() ? [input.backstory.trim()] : [],
     ),
     '',

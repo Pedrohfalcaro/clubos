@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
 import { isAiOn, loadAiSettings } from '../../ai/aiSettings';
+import { careerMemory } from '../../ai/chronicle';
 import { buildMatchContext } from '../../ai/matchContext';
+import { buildPressDossier } from '../../ai/pressContext';
 import { packToPosts, postMatchPack } from '../../ai/postMatch';
-import { describeAiError, generatePressPack, judgeAnswer } from '../../ai/pressRoom';
+import { describeAiError, generatePressPack, generatePressQuestions, judgeAnswer } from '../../ai/pressRoom';
 import {
   buildPressSituation,
   pickPressQuestions,
@@ -165,11 +167,32 @@ export default function PressConference() {
   const [judging, setJudging] = useState(false);
   const [followUpUsed, setFollowUpUsed] = useState(false);
 
-  const aiActive =
-    context === 'post_match' && !!targetMatch && !alreadyDone && !aiSkipped && isAiOn(ai);
+  const isPostMatch = context === 'post_match';
+  // As outras coletivas só dependem de a situação existir (já validada acima)
+  const aiReady = isPostMatch ? !!targetMatch : !!situation;
+  const aiActive = aiReady && !alreadyDone && !aiSkipped && isAiOn(ai);
   const questions = aiActive ? aiQuestions ?? [] : templateQuestions;
+  const activeArc = state.social.activeArc;
+  const aiKey = `press:${context}:${targetMatch?.id ?? playerId ?? specialKey ?? ''}:${activeArc?.id ?? ''}${activeArc?.step ?? ''}:${(state.currentDate ?? '').slice(0, 10)}`;
 
   function dossier(): string {
+    if (!isPostMatch) {
+      return buildPressDossier({
+        context,
+        team: state.team!,
+        manager: state.manager,
+        season: state.season,
+        matches: state.matches,
+        players: state.players,
+        posts: state.social.posts,
+        match: targetMatch,
+        injuredPlayerId: playerId,
+        balance: state.finance.balance,
+        wageBill: wageBill(state.players),
+        pressFriction,
+        arc: activeArc,
+      });
+    }
     return buildMatchContext({
       match: targetMatch!,
       matches: state.matches,
@@ -183,13 +206,27 @@ export default function PressConference() {
       supporterConfidence: state.team?.supporterConfidence,
       mediaConfidence: state.team?.mediaConfidence,
       pressFriction,
-      backstory: state.team?.aiBackstory,
+      backstory: careerMemory(state.team),
       competition: state.seasonCompetitions.find(c => c.name === targetMatch!.competition),
     });
   }
 
   useEffect(() => {
-    if (!aiActive || !targetMatch) return;
+    if (!aiActive) return;
+    if (!isPostMatch) {
+      let stale = false;
+      generatePressQuestions(ai, { context, dossier: dossier(), cacheKey: aiKey })
+        .then(qs => {
+          if (!stale) setAiQuestions(qs);
+        })
+        .catch(error => {
+          if (!stale) setAiError(describeAiError(error));
+        });
+      return () => {
+        stale = true;
+      };
+    }
+    if (!targetMatch) return;
     let cancelled = false;
     const date = (state.currentDate ?? targetMatch.date).slice(0, 10);
     // As publicações entram no Social mesmo que o técnico saia antes de a IA terminar
@@ -209,7 +246,7 @@ export default function PressConference() {
     };
     // O dossiê é uma foto do momento: não regenerar quando o estado mudar
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiActive, targetMatch?.id, aiAttempt]);
+  }, [aiActive, targetMatch?.id, aiAttempt, aiKey]);
 
   async function answerInOwnWords() {
     const answer = ownAnswer.trim();
@@ -223,6 +260,7 @@ export default function PressConference() {
         question: current.prompt,
         answer,
         allowFollowUp: !followUpUsed,
+        context,
       });
       const list = questions.map((q, i) =>
         i === step ? { ...q, options: [...q.options, judged.option] } : q,
@@ -460,25 +498,36 @@ export default function PressConference() {
             {contextLabel(context)} · vs {targetMatch?.opponent}
           </p>
         </header>
-        <div className={styles.empty} role="status">
-          {aiError || 'A imprensa está analisando a partida e preparando as perguntas…'}
-          <div className={styles.actions} style={{ marginTop: 16 }}>
-            {aiError && (
-              <button
-                type="button"
-                className={styles.btnPrimary}
-                onClick={() => {
-                  setAiError('');
-                  setAiAttempt(n => n + 1);
-                }}
-              >
-                Tentar de novo
-              </button>
-            )}
-            <button type="button" className={styles.btnGhost} onClick={() => setAiSkipped(true)}>
-              Usar perguntas padrão
-            </button>
-          </div>
+        <div className={styles.aiLoad} role="status" aria-live="polite">
+          <button type="button" className={styles.skipCorner} onClick={() => setAiSkipped(true)}>
+            Seguir com as perguntas genéricas
+          </button>
+          {aiError ? (
+            <>
+              <p className={styles.aiLoadTitle}>Não foi possível gerar a coletiva</p>
+              <p className={styles.aiLoadText}>{aiError}</p>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={() => {
+                    setAiError('');
+                    setAiAttempt(n => n + 1);
+                  }}
+                >
+                  Tentar de novo
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className={styles.spinner} aria-hidden />
+              <p className={styles.aiLoadTitle}>Carregando coletiva com IA…</p>
+              <p className={styles.aiLoadText}>
+                A imprensa está analisando a partida e preparando as perguntas.
+              </p>
+            </>
+          )}
         </div>
       </div>
     );

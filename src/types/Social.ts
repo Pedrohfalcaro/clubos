@@ -1,3 +1,4 @@
+import { makeComments, type CommentMood } from '../utils/socialComments';
 import type { ActiveStoryArc, StoryArcHistoryEntry } from './StoryArc';
 
 export type SocialPostType = 'headline' | 'coach_post' | 'player_news' | 'fan_post';
@@ -9,6 +10,21 @@ export type HeadlineStyle =
   | 'sensational'
   | 'chronicle'
   | 'flash';
+
+/** Base que guia um post feito pelo perfil. */
+export type PostKind = 'celebration' | 'signing' | 'thanks' | 'announcement' | 'custom';
+
+/** Comentário em um post ou manchete; respostas ficam aninhadas em `replies`. */
+export interface SocialComment {
+  id: string;
+  author: string;
+  text: string;
+  likes: number;
+  liked?: boolean;
+  /** Escrito pelo próprio usuário. */
+  mine?: boolean;
+  replies?: SocialComment[];
+}
 
 export interface SocialPost {
   id: string;
@@ -30,6 +46,11 @@ export interface SocialPost {
   arcId?: string;
   arcStep?: number;
   arcTitle?: string;
+  /** Comentários da torcida/leitores. */
+  comments?: SocialComment[];
+  /** Base escolhida ao criar o post pelo perfil. */
+  postKind?: PostKind;
+  liked?: boolean;
 }
 
 export interface SocialState {
@@ -61,8 +82,11 @@ export function createDefaultSocialState(teamName = 'Clube'): SocialState {
 }
 
 export function newSocialPost(
-  input: Omit<SocialPost, 'id' | 'likes'> & { likes?: number },
+  input: Omit<SocialPost, 'id' | 'likes'> & { likes?: number; mood?: CommentMood },
 ): SocialPost {
+  // Toda manchete já nasce com alguns comentários, para o feed não ficar solto
+  const comments =
+    input.comments ?? (input.type === 'headline' ? makeComments(input.mood ?? 'neutral', 3) : undefined);
   return {
     id: `social-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     likes: input.likes ?? Math.floor(40 + Math.random() * 220),
@@ -77,5 +101,7 @@ export function newSocialPost(
     arcId: input.arcId,
     arcStep: input.arcStep,
     arcTitle: input.arcTitle,
+    comments,
+    postKind: input.postKind,
   };
 }
