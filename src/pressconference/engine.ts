@@ -448,7 +448,15 @@ export function runPressConference(input: {
   const mediaCap = friction >= 60 ? 2 : friction >= 30 ? 3 : 4;
   deltas.mediaConfidence = clamp(deltas.mediaConfidence, -16, mediaCap);
 
-  const hint = summary[0] ?? 'falou com a imprensa';
+  // A manchete já começa com o nome do técnico: tira a repetição se o resumo também começar com ele
+  const names = [coach, ...coach.split(/\s+/).filter(n => n.length > 2)];
+  let hint = summary[0] ?? 'falou com a imprensa';
+  for (const name of names) {
+    if (hint.toLowerCase().startsWith(`${name.toLowerCase()} `)) {
+      hint = hint.slice(name.length + 1);
+      break;
+    }
+  }
   const vs = input.opponent ? ` vs ${input.opponent}` : '';
   const faseLabel: Record<PressContext, string> = {
     pre_match: 'pré-jogo',

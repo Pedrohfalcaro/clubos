@@ -1,0 +1,11 @@
+.writing { display: flex; align-items: center; gap: 8px; font-size: 12px; opacity: 0.8; margin: 8px 0; }
+.spinner { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: currentColor; border-radius: 50%; animation: peSpin 0.8s linear infinite; }
+@keyframes peSpin { to { transform: rotate(360deg); } }
+.reactions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; text-align: left; }
+.label { margin: 0; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.7; }
+.reaction { appearance: none; display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: inherit; font-family: inherit; cursor: pointer; }
+.reaction:hover:not(:disabled) { border-color: #2dd4bf; }
+.reaction:disabled { cursor: default; border-color: #2dd4bf; }
+.reaction strong { font-size: 13.5px; font-weight: 600; }
+.reaction small { font-size: 11px; opacity: 0.7; }
+.reaction em { font-size: 13px; }

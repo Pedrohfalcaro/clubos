@@ -61,7 +61,7 @@ const ANSWER_SCHEMA = object({
   followUpOptions: list(OPTION),
 });
 
-const OPTION_RULES = `Em cada opção: "label" é a fala do técnico em primeira pessoa (até 25 palavras); "tone" é o tom (praise_squad elogia o elenco, cautious é cauteloso, self_critical assume culpa, ambitious promete ou provoca expectativa, aggressive ataca imprensa, arbitragem ou adversário); "headline" resume a fala em terceira pessoa, começando em minúscula, sem o nome do técnico (ex.: "assumiu a culpa pelo gol sofrido").`;
+const OPTION_RULES = `Em cada opção: "label" é a fala do técnico em primeira pessoa (até 25 palavras); "tone" é o tom (praise_squad elogia o elenco, cautious é cauteloso, self_critical assume culpa, ambitious promete ou provoca expectativa, aggressive ataca imprensa, arbitragem ou adversário); "headline" resume a fala em terceira pessoa em uma única ideia de até 12 palavras, começando em minúscula, sem o nome do técnico (ex.: "assumiu a culpa pelo gol sofrido").`;
 
 type RawOption = { label: string; tone: Tone; headline: string };
 

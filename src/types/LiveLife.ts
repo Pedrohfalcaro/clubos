@@ -23,6 +23,16 @@ export interface LiveLifeMeta {
   recaps?: WeeklyRecap[];
   /** Conversas com jogadores e diretoria, cota semanal e promessas. */
   chats?: ChatState;
+  /** Ajuste de moral da última partida (IA). */
+  moraleReview?: {
+    matchId: string;
+    opponent: string;
+    date: string;
+    status: 'pending' | 'done';
+    items: { playerId: string; name: string; delta: number; reason: string }[];
+  };
+  /** Data em que o último arco gerado pela IA começou. */
+  lastGeneratedArc?: string;
 }
 
 /** Versão da atualização atual — usada pelo popup "O que há de novo" do Modo Jogador. */

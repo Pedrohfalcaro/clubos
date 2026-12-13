@@ -4,7 +4,20 @@
  */
 import type { SocialComment } from '../types/Social';
 
-export type CommentMood = 'win' | 'draw' | 'loss' | 'neutral' | 'celebration' | 'signing' | 'thanks' | 'announcement';
+export type CommentMood =
+  | 'win'
+  | 'draw'
+  | 'loss'
+  | 'neutral'
+  | 'celebration'
+  | 'signing'
+  | 'thanks'
+  | 'announcement'
+  | 'injury'
+  | 'press'
+  | 'title'
+  | 'record'
+  | 'farewell';
 
 const HANDLES = [
   'torcedor_roxo', 'arquibancada10', 'professor_tatico', 'fiel_da_geral', 'zagueiro_aposentado',
@@ -42,12 +55,63 @@ const POOLS: Record<CommentMood, string[]> = {
     'Cadê a pegada? Faltou vontade.',
     'Cabeça erguida, galera. A temporada é longa.',
   ],
+  injury: [
+    'Que fase pra perder jogador… melhoras!',
+    'Departamento médico não dá folga nesse clube.',
+    'Força na recuperação, a torcida espera por você.',
+    'E agora, quem entra no lugar? Preocupado.',
+    'Lesão assim muda o planejamento da temporada.',
+    'Sem pressa na volta, pra não machucar de novo.',
+    'Diretoria precisa ir ao mercado por causa disso.',
+    'Chance de ouro pra quem está no banco.',
+  ],
+  press: [
+    'Falou bonito, agora quero ver em campo.',
+    'Gostei da sinceridade do professor.',
+    'Coletiva política demais pro meu gosto.',
+    'Pelo menos não fugiu das perguntas.',
+    'Essa declaração vai render resenha a semana toda.',
+    'Ele protege o grupo, tem que valorizar.',
+    'Discurso bom, cobrança continua.',
+    'Queria ter ouvido mais sobre o que vai mudar.',
+  ],
+  title: [
+    'É CAMPEÃO! Pode gritar! 🏆',
+    'Vou contar pros meus netos que vi isso.',
+    'Esse grupo entrou pra história do clube.',
+    'Festa na cidade hoje, ninguém dorme.',
+    'Merecido do começo ao fim.',
+    'Já quero ver o próximo troféu!',
+  ],
+  record: [
+    'Número impressionante, respeito.',
+    'História sendo escrita na nossa frente.',
+    'Quem vai bater essa marca agora?',
+    'Orgulho de acompanhar isso de perto.',
+    'Merece placa no estádio!',
+    'E ainda tem gente que não reconhece.',
+  ],
+  farewell: [
+    'Obrigado por tudo e boa sorte!',
+    'Saída que eu não entendi, confesso.',
+    'Se foi bom negócio pro caixa, paciência.',
+    'Tomara que não faça falta…',
+    'Ciclo encerrado, vida que segue.',
+    'Quero ver quem chega pra repor.',
+  ],
   neutral: [
     'Acompanhando de perto, vamos ver no que dá.',
     'Notícia importante pro clube. Fico de olho!',
     'Isso muda bastante coisa por aqui…',
     'Quero ver como isso aparece em campo.',
     'Boa matéria, bem escrita.',
+    'Semana movimentada por aqui, hein.',
+    'Alguém explica isso melhor pra mim?',
+    'Tô de olho nos próximos capítulos.',
+    'Se ajudar o time dentro de campo, apoio.',
+    'Já virou assunto no grupo da torcida.',
+    'Quero ver o que o professor vai falar disso.',
+    'Cada dia uma novidade, adoro esse clube.',
     'Sou suspeito, mas apoio o clube sempre.',
   ],
   celebration: [
@@ -65,6 +129,10 @@ const POOLS: Record<CommentMood, string[]> = {
     'Cadê o preço? Quero saber quanto custou…',
     'Reforço de peso! A diretoria acordou.',
     'Já quero ver a estreia!',
+    'Tomara que chegue pra jogar, não pra passear.',
+    'Alguém já viu jogar? Me contem.',
+    'Vem brigar por posição, bom pro grupo.',
+    'Aposta interessante, gostei da ideia.',
     'Espero que seja mais um acerto, estamos precisando.',
   ],
   thanks: [
@@ -116,6 +184,42 @@ export function randomHandle(): string {
   return `@${base}${suffix}`;
 }
 
+/** Assunto da manchete, para os comentários prontos falarem da coisa certa. */
+export function topicOf(title: string, body = ''): CommentMood | null {
+  const t = title.toLowerCase();
+  if (/campe[ãa]o|t[íi]tulo|ta[çc]a/.test(t)) return 'title';
+  if (/recorde|marca hist/.test(t)) return 'record';
+  if (/les[ãa]o|lesionad|machuc|departamento m[ée]dico/.test(t)) return 'injury';
+  if (/coletiva|\((pr[ée]-jogo|p[óo]s-jogo|convoca|crise|arco)/.test(t) || /^em coletiva/i.test(body)) return 'press';
+  if (/vendid|deixa o|despede|sai do|rescis|aposenta/.test(t)) return 'farewell';
+  if (/refor[çc]|contrata|chega|empr[ée]stimo|anuncia|assina|acerta/.test(t)) return 'signing';
+  return null;
+}
+
+const RECENT_KEY = 'clubos.social.recentComments';
+const RECENT_LIMIT = 90;
+
+function recentTexts(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+
+function rememberTexts(texts: string[]) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify([...recentTexts(), ...texts].slice(-RECENT_LIMIT)));
+  } catch {
+    /* sem armazenamento: só perde a memória contra repetição */
+  }
+}
+
+/** Todas as frases prontas (para reconhecer comentários que não vieram da IA). */
+export function isStockText(value: string): boolean {
+  return Object.values(POOLS).some(pool => pool.includes(value));
+}
+
 function pickMany<T>(list: T[], n: number): T[] {
   const copy = [...list];
   const out: T[] = [];
@@ -143,7 +247,19 @@ export function makeComment(author: string, text: string, extra: Partial<SocialC
 
 export function makeComments(mood: CommentMood, count = 3): SocialComment[] {
   const handles = pickMany(HANDLES, count).map(h => `@${h}`);
-  return pickMany(POOLS[mood], count).map((text, i) => makeComment(handles[i], text));
+  // Primeiro as frases que não apareceram há pouco tempo
+  const used = new Set(recentTexts());
+  const fresh = POOLS[mood].filter(t => !used.has(t));
+  const texts = pickMany(fresh, count);
+  // Assunto esgotado: completa com frases neutras ainda não usadas antes de repetir
+  if (texts.length < count) {
+    texts.push(...pickMany(POOLS.neutral.filter(t => !used.has(t) && !texts.includes(t)), count - texts.length));
+  }
+  if (texts.length < count) {
+    texts.push(...pickMany(POOLS[mood].filter(t => !texts.includes(t)), count - texts.length));
+  }
+  rememberTexts(texts);
+  return texts.map((text, i) => makeComment(handles[i], text));
 }
 
 /** Resposta de um torcedor a algo que o usuário escreveu em um comentário. */

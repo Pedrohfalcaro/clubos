@@ -1,3 +1,5 @@
+import type { PulsePreset } from '../utils/pulseReactions';
+
 export type PulseRarity = 'comum' | 'incomum' | 'raro' | 'muito-raro';
 
 export type PulseCategory =
@@ -128,7 +130,17 @@ export interface PulseChainPending {
   createdAt: string;
 }
 
+/** Cenário escrito pela IA para um evento sorteado, com as reações possíveis. */
+export interface PulseStory {
+  title: string;
+  description: string;
+  reactions: { label: string; preset: PulsePreset; outcome: string }[];
+  /** Índice da reação escolhida. */
+  chosen?: number;
+}
+
 export interface PulseHistoryEntry {
+  story?: PulseStory;
   id: string;
   data: string;
   temporada: number;

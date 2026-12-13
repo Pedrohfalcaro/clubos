@@ -267,7 +267,7 @@ export function tickStoryArc(input: {
   const emptyDeltas = { board: 0, media: 0, supporter: 0, squadMorale: 0 };
 
   if (active && active.status === 'active') {
-    const def = DEF_BY_ID[active.id];
+    const def = active.steps ? { steps: active.steps } : DEF_BY_ID[active.id];
     if (!def) {
       return {
         activeArc: null,
@@ -301,7 +301,8 @@ export function tickStoryArc(input: {
       };
     }
 
-    const stepDef = def.steps[active.step];
+    const planned = def.steps[active.step];
+    const stepDef = active.badTone && planned.alt ? { ...planned, ...planned.alt } : planned;
     const stepIndex = active.step;
     const post = buildArcPost({
       step: stepDef,

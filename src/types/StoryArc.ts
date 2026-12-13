@@ -1,6 +1,8 @@
 import type { PressContext } from './PressConference';
 
+/** Os quatro arcos fixos; arcos gerados pela IA usam ids próprios. */
 export type StoryArcId =
+  | (string & {})
   | 'dressing_room_rift'
   | 'media_siege'
   | 'injury_saga'
@@ -20,6 +22,8 @@ export interface StoryArcStepDef {
   deltas?: StoryArcStepDeltas;
   /** Sugere coletiva neste passo. */
   pressHint?: Extract<PressContext, 'story_arc' | 'injury' | 'finance_crisis'>;
+  /** Versão do capítulo se a coletiva do arco foi mal recebida. */
+  alt?: { headline: string; body: string; deltas?: StoryArcStepDeltas };
 }
 
 export interface StoryArcDef {
@@ -41,6 +45,10 @@ export interface ActiveStoryArc {
   /** Atleta âncora (arco de lesão). */
   playerId?: string;
   playerName?: string;
+  /** Capítulos de um arco gerado (os fixos ficam em `utils/storyArcs`). */
+  steps?: StoryArcStepDef[];
+  /** A coletiva do arco foi mal recebida. */
+  badTone?: boolean;
   /** Coletiva sugerida pelo último passo publicado. */
   pendingPress?: boolean;
   pendingPressContext?: PressContext;

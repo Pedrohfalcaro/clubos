@@ -76,6 +76,29 @@ ${
   };
 }
 
+/** Comentários sobre manchetes que o próprio jogo criou (várias de uma vez, para gastar pouco). */
+export async function generateHeadlineComments(
+  settings: AiSettings,
+  input: { teamName: string; posts: { id: string; title: string; body: string }[]; avoid: string[] },
+): Promise<Map<string, SocialComment[]>> {
+  const raw = await ask<{ items: { id: string; comments: RawComment[] }[] }>(
+    settings,
+    'comments',
+    `Clube: ${input.teamName}
+
+${input.posts
+  .map(p => `<manchete id="${p.id}">\n${p.title}\n${p.body.slice(0, 600)}\n</manchete>`)
+  .join('\n')}
+
+Para CADA manchete, escreva 3 comentários de leitores em "comments" (author é um @ inventado, text até 160 caracteres). Cada comentário tem que citar ou reagir a algo específico daquela manchete (um nome, um número, uma fala, uma decisão); nada genérico que serviria para qualquer notícia. Varie o humor e não repita ideias entre manchetes.${
+      input.avoid.length ? `\nNão repita estas frases já usadas: ${input.avoid.join(' | ')}` : ''
+    }
+Devolva em "items" com o mesmo "id" de cada manchete.`,
+    object({ items: list(object({ id: text, comments: COMMENTS })) }),
+  );
+  return new Map(raw.items.map(i => [i.id, toComments(i.comments, 4)]));
+}
+
 /** Réplica de quem escreveu o comentário original à resposta do usuário. */
 export async function generateReply(
   settings: AiSettings,

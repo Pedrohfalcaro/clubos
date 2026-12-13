@@ -33,7 +33,7 @@ export default function Social() {
 
   const activeArc = state.social.activeArc;
   const arcDef = activeArc ? getStoryArcDef(activeArc.id) : undefined;
-  const arcTotal = arcDef?.steps.length ?? 0;
+  const arcTotal = activeArc?.steps?.length ?? arcDef?.steps.length ?? 0;
   const arcDone = activeArc ? Math.min(activeArc.step, arcTotal) : 0;
 
   const posts = useMemo(() => {
@@ -69,7 +69,7 @@ export default function Social() {
         </div>
       </header>
 
-      {activeArc && arcDef && (
+      {activeArc && arcTotal > 0 && (
         <div className={styles.arcBanner}>
           <div>
             <p className={styles.arcEyebrow}>Story Arc em andamento</p>
@@ -80,7 +80,7 @@ export default function Social() {
               {activeArc.pendingPress ? ' · coletiva sugerida' : ''}
             </p>
             <div className={styles.arcTrack} aria-hidden>
-              {arcDef.steps.map((_, i) => (
+              {Array.from({ length: arcTotal }, (_, i) => (
                 <span
                   key={i}
                   className={`${styles.arcDot} ${i < arcDone ? styles.arcDotOn : ''}`}

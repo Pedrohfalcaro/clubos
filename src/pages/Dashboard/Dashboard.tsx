@@ -22,7 +22,6 @@ import GoalSetupModal from '../../components/GoalSetupModal/GoalSetupModal';
 import { findMatchOnDate, formatGameDate } from '../../livelife';
 import { trainingAvailability } from '../../utils/trainingSchedule';
 import { isDateWithinWindow } from '../../utils/nationalWindows';
-import { CATEGORIA_LABELS, RARIDADE_LABELS } from '../../pulse';
 import { paymentsDueOnDate } from '../../utils/transferPayments';
 import { loanPaymentsDueOnDate } from '../../utils/clubLoans';
 import {
@@ -45,6 +44,8 @@ import { RECORD_METRIC_LABELS } from '../../types/Records';
 import styles from './Dashboard.module.css';
 import pulseStyles from '../PulseMatch/PulseMatch.module.css';
 import WeeklyRecapCard from '../../components/WeeklyRecap/WeeklyRecapCard';
+import MoraleReviewCard from '../../components/MoraleReview/MoraleReviewCard';
+import PulseEventCard from '../../components/PulseCard/PulseEventCard';
 import Icon from '../../components/Icon/Icon';
 
 function resultLabel(result: string | null): { text: string; className: string } {
@@ -552,6 +553,7 @@ export default function Dashboard() {
         </button>
       )}
 
+      <MoraleReviewCard />
       <WeeklyRecapCard />
 
       <div className={styles.scopeBar} role="tablist" aria-label="Período do histórico">
@@ -1105,32 +1107,7 @@ export default function Dashboard() {
             <h1 className={pulseStyles.brand}>Pulse</h1>
             <p className={pulseStyles.slogan}>O pulso do clube entre as partidas</p>
 
-            <article className={`${pulseStyles.card} ${pulseStyles.cardEvent}`}>
-              <div className={pulseStyles.badges}>
-                <span className={pulseStyles.cat}>
-                  {CATEGORIA_LABELS[pendingDailyPulse.categoria] ?? pendingDailyPulse.categoria}
-                </span>
-                {pendingDailyPulse.raridade && (
-                  <span className={pulseStyles.rar}>
-                    {RARIDADE_LABELS[pendingDailyPulse.raridade] ?? pendingDailyPulse.raridade}
-                  </span>
-                )}
-              </div>
-              <h2 id="daily-pulse-title" className={pulseStyles.eventTitle}>
-                {pendingDailyPulse.titulo}
-              </h2>
-              <p className={pulseStyles.desc}>{pendingDailyPulse.descricao}</p>
-              {pendingDailyPulse.impactos.length > 0 && (
-                <div className={pulseStyles.impacts}>
-                  <p className={pulseStyles.impactsLabel}>O que isso impacta</p>
-                  <ul>
-                    {pendingDailyPulse.impactos.map((imp, i) => (
-                      <li key={i}>{imp}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </article>
+            <PulseEventCard key={pendingDailyPulse.id} entry={pendingDailyPulse} titleId="daily-pulse-title" />
 
             <button type="button" className={pulseStyles.cta} onClick={dismissDailyPulse}>
               Continuar →

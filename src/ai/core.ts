@@ -13,6 +13,9 @@ export type AiTask =
   | 'lineup' // repercussão da escalação
   | 'chat' // conversa com jogador/diretoria
   | 'chatRp' // conversa além da cota semanal (sem efeito)
+  | 'pulse' // cenário dos eventos do Pulse
+  | 'morale' // ajuste de moral pós-jogo
+  | 'arc' // arcos narrativos gerados
   | 'recap' // semana no clube
   | 'chronicle'; // crônica da carreira
 
@@ -25,6 +28,9 @@ const TASK_TIER: Record<AiTask, 'main' | 'light'> = {
   lineup: 'light',
   chat: 'main',
   chatRp: 'light',
+  pulse: 'main',
+  morale: 'main',
+  arc: 'main',
   recap: 'main',
   chronicle: 'main',
 };
@@ -37,6 +43,9 @@ export const TASK_LABEL: Record<AiTask, string> = {
   lineup: 'Repercussão da escalação',
   chat: 'Conversas',
   chatRp: 'Conversas sem efeito (resenha)',
+  pulse: 'Pulse',
+  morale: 'Moral pós-jogo',
+  arc: 'Arcos narrativos',
   recap: 'Semana no clube',
   chronicle: 'Crônica da carreira',
 };

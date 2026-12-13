@@ -16,6 +16,9 @@ import {
 } from '../../utils/clubColors';
 import { useChronicleWriter } from '../../hooks/useChronicleWriter';
 import { useRecapWriter } from '../../hooks/useRecapWriter';
+import { useCommentWriter } from '../../hooks/useCommentWriter';
+import { useMoraleReview } from '../../hooks/useMoraleReview';
+import { useArcWriter } from '../../hooks/useArcWriter';
 import styles from './Layout.module.css';
 import Icon, { type IconName } from '../Icon/Icon';
 
@@ -90,6 +93,9 @@ export default function Layout() {
   const { state, resetGame } = useGame();
   useChronicleWriter();
   useRecapWriter();
+  useCommentWriter();
+  useMoraleReview();
+  useArcWriter();
   const { cloudSyncError, lastCloudSyncAt } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);

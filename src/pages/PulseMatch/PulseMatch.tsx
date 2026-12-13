@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useGame } from '../../context/GameContext';
-import {
-  CATEGORIA_LABELS,
-  RARIDADE_LABELS,
-  type PulseHistoryEntry,
-} from '../../pulse';
+import type { PulseHistoryEntry } from '../../pulse';
+import PulseEventCard from '../../components/PulseCard/PulseEventCard';
 import styles from './PulseMatch.module.css';
 
 export default function PulseMatch() {
@@ -55,8 +52,6 @@ export default function PulseMatch() {
     navigate(`/match/${matchId}/play`);
   }
 
-  const isEvent = entry && entry.categoria !== 'nenhum' && entry.eventoId;
-
   return (
     <div className={styles.page}>
       <div className={styles.shell}>
@@ -74,32 +69,7 @@ export default function PulseMatch() {
           </div>
         )}
 
-        {phase === 'done' && entry && (
-          <article className={`${styles.card} ${isEvent ? styles.cardEvent : styles.cardNada}`}>
-            <div className={styles.badges}>
-              <span className={styles.cat}>
-                {CATEGORIA_LABELS[entry.categoria] ?? entry.categoria}
-              </span>
-              {entry.raridade && (
-                <span className={styles.rar}>
-                  {RARIDADE_LABELS[entry.raridade] ?? entry.raridade}
-                </span>
-              )}
-            </div>
-            <h2 className={styles.eventTitle}>{entry.titulo}</h2>
-            <p className={styles.desc}>{entry.descricao}</p>
-            {entry.impactos.length > 0 && (
-              <div className={styles.impacts}>
-                <p className={styles.impactsLabel}>O que isso impacta</p>
-                <ul>
-                  {entry.impactos.map((imp, i) => (
-                    <li key={i}>{imp}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </article>
-        )}
+        {phase === 'done' && entry && <PulseEventCard key={entry.id} entry={entry} />}
 
         {phase === 'done' && (
           <button type="button" className={styles.cta} onClick={goToLineup}>

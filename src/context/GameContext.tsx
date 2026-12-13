@@ -123,6 +123,9 @@ import { tickWeeklyRecap } from '../utils/weeklyRecap';
 import type { ChatJudgement } from '../types/Chat';
 import { tickChats } from '../utils/chat';
 import { markChatRead, resolveChatReply, sendChatMessage } from './chatActions';
+import { applyMoraleReview, choosePulseReaction, setPulseStory as storePulseStory, startGeneratedArc } from './aiActions';
+import type { PulseStory } from '../pulse/types';
+import type { ActiveStoryArc } from '../types/StoryArc';
 import { createDefaultSocialState } from '../types/Social';
 import { buildMatchHeadline } from '../utils/socialHeadlines';
 import { buildPlayerMatchHeadline } from '../utils/playerHeadlines';
@@ -350,6 +353,11 @@ type GameAction =
   | { type: 'CHAT_SEND'; threadId: string; text: string }
   | { type: 'CHAT_REPLY'; threadId: string; reply: string; judgement: ChatJudgement }
   | { type: 'CHAT_READ'; threadId: string }
+  | { type: 'SET_PULSE_STORY'; entryId: string; story: PulseStory }
+  | { type: 'CHOOSE_PULSE_REACTION'; entryId: string; index: number }
+  | { type: 'APPLY_MORALE_REVIEW'; matchId: string; items: { id: string; delta: number; reason: string }[] }
+  | { type: 'START_ARC'; arc: ActiveStoryArc }
+  | { type: 'REPLACE_SOCIAL_COMMENTS'; postId: string; comments: SocialComment[] }
   | { type: 'ADD_SOCIAL_COMMENTS'; postId: string; parentId?: string; comments: SocialComment[] }
   | { type: 'TOGGLE_SOCIAL_LIKE'; postId: string; commentId?: string }
   | {
@@ -605,6 +613,11 @@ interface GameContextValue {
   sendChat: (threadId: string, text: string) => void;
   replyChat: (threadId: string, reply: string, judgement: ChatJudgement) => void;
   readChat: (threadId: string) => void;
+  setPulseStory: (entryId: string, story: PulseStory) => void;
+  choosePulse: (entryId: string, index: number) => void;
+  applyMoraleSuggestions: (matchId: string, items: { id: string; delta: number; reason: string }[]) => void;
+  startArc: (arc: ActiveStoryArc) => void;
+  replaceSocialComments: (postId: string, comments: SocialComment[]) => void;
   addSocialComments: (postId: string, comments: SocialComment[], parentId?: string) => void;
   toggleSocialLike: (postId: string, commentId?: string) => void;
   applyPressConference: (input: {
@@ -1918,6 +1931,16 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         board: updatedBoard,
         finance: nextFinance,
         social: socialWithRecords,
+        livelife: {
+          ...state.livelife,
+          moraleReview: {
+            matchId: action.input.matchId,
+            opponent: updatedMatches.find(m => m.id === action.input.matchId)?.opponent ?? '',
+            date: (state.currentDate ?? '').slice(0, 10),
+            status: 'pending' as const,
+            items: [],
+          },
+        },
         records: recordUpdate.tables,
         recordAlerts: [...state.recordAlerts, ...recordUpdate.alerts],
       };
@@ -2015,6 +2038,32 @@ function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'CHAT_READ':
       return { ...state, ...markChatRead(state, action.threadId) };
+
+    case 'REPLACE_SOCIAL_COMMENTS':
+      return {
+        ...state,
+        social: {
+          ...state.social,
+          posts: state.social.posts.map(p => {
+            if (p.id !== action.postId) return p;
+            // O que o usuário comentou ou curtiu fica
+            const kept = (p.comments ?? []).filter(c => c.mine || c.liked || c.replies?.length);
+            return { ...p, comments: [...action.comments, ...kept], autoComments: false };
+          }),
+        },
+      };
+
+    case 'SET_PULSE_STORY':
+      return { ...state, ...storePulseStory(state, action.entryId, action.story) };
+
+    case 'CHOOSE_PULSE_REACTION':
+      return { ...state, ...choosePulseReaction(state, action.entryId, action.index) };
+
+    case 'APPLY_MORALE_REVIEW':
+      return { ...state, ...applyMoraleReview(state, action.matchId, action.items) };
+
+    case 'START_ARC':
+      return { ...state, ...startGeneratedArc(state, action.arc) };
 
     case 'MARK_SOCIAL_SEEN':
       return {
@@ -2138,9 +2187,17 @@ function gameReducer(state: GameState, action: GameAction): GameState {
       const clearPending =
         context === 'story_arc' ||
         Boolean(state.social.activeArc?.pendingPress);
-      const nextActiveArc = clearPending
+      let nextActiveArc = clearPending
         ? clearArcPendingPress(state.social.activeArc)
         : state.social.activeArc ?? null;
+      // Coletiva do arco mal recebida: os próximos capítulos seguem a versão ruim
+      if (
+        context === 'story_arc' &&
+        nextActiveArc &&
+        deltas.mediaConfidence + deltas.supporterConfidence + deltas.boardConfidence < 0
+      ) {
+        nextActiveArc = { ...nextActiveArc, badTone: true };
+      }
 
       return {
         ...state,
@@ -5154,6 +5211,26 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'MARK_SOCIAL_SEEN' });
   }
 
+  function replaceSocialComments(postId: string, comments: SocialComment[]) {
+    dispatch({ type: 'REPLACE_SOCIAL_COMMENTS', postId, comments });
+  }
+
+  function setPulseStory(entryId: string, story: PulseStory) {
+    dispatch({ type: 'SET_PULSE_STORY', entryId, story });
+  }
+
+  function choosePulse(entryId: string, index: number) {
+    dispatch({ type: 'CHOOSE_PULSE_REACTION', entryId, index });
+  }
+
+  function applyMoraleSuggestions(matchId: string, items: { id: string; delta: number; reason: string }[]) {
+    dispatch({ type: 'APPLY_MORALE_REVIEW', matchId, items });
+  }
+
+  function startArc(arc: ActiveStoryArc) {
+    dispatch({ type: 'START_ARC', arc });
+  }
+
   function updateWeeklyRecap(id: string, patch: Partial<WeeklyRecap>) {
     dispatch({ type: 'UPDATE_WEEKLY_RECAP', id, patch });
   }
@@ -5989,6 +6066,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         sendChat,
         replyChat,
         readChat,
+        setPulseStory,
+        choosePulse,
+        applyMoraleSuggestions,
+        startArc,
+        replaceSocialComments,
         addSocialComments,
         toggleSocialLike,
         applyPressConference,
