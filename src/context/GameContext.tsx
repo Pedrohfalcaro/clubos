@@ -115,14 +115,15 @@ import {
   settleSponsorsForSeason,
 } from '../utils/sponsors';
 import { seedLiveLifeFinance } from '../utils/livelifeTemplates';
-import type { LiveLifeMeta } from '../types/LiveLife';
+import type { FanDemand, LiveLifeMeta } from '../types/LiveLife';
 import { createDefaultLiveLifeMeta } from '../types/LiveLife';
 import type { SocialComment, SocialPost, SocialState } from '../types/Social';
 import type { WeeklyRecap } from '../types/Recap';
 import { tickWeeklyRecap } from '../utils/weeklyRecap';
-import type { ChatJudgement } from '../types/Chat';
-import { tickChats } from '../utils/chat';
-import { markChatRead, resolveChatReply, sendChatMessage } from './chatActions';
+import type { ChatJudgement, DemandChoice } from '../types/Chat';
+import { openPulseChat, tickChats } from '../utils/chat';
+import { answerDemand, markChatRead, resolveChatReply, sendChatMessage } from './chatActions';
+import { fanOutcome } from '../utils/fanDemand';
 import { applyMoraleReview, choosePulseReaction, setPulseStory as storePulseStory, startGeneratedArc } from './aiActions';
 import type { PulseStory } from '../pulse/types';
 import type { ActiveStoryArc } from '../types/StoryArc';
@@ -352,6 +353,8 @@ type GameAction =
   | { type: 'UPDATE_WEEKLY_RECAP'; id: string; patch: Partial<WeeklyRecap> }
   | { type: 'CHAT_SEND'; threadId: string; text: string }
   | { type: 'CHAT_REPLY'; threadId: string; reply: string; judgement: ChatJudgement }
+  | { type: 'CHAT_DEMAND'; demandId: string; choice: DemandChoice; reply: string }
+  | { type: 'SET_FAN_DEMAND'; demand: FanDemand }
   | { type: 'CHAT_READ'; threadId: string }
   | { type: 'SET_PULSE_STORY'; entryId: string; story: PulseStory }
   | { type: 'CHOOSE_PULSE_REACTION'; entryId: string; index: number }
@@ -612,6 +615,8 @@ interface GameContextValue {
   updateWeeklyRecap: (id: string, patch: Partial<WeeklyRecap>) => void;
   sendChat: (threadId: string, text: string) => void;
   replyChat: (threadId: string, reply: string, judgement: ChatJudgement) => void;
+  answerChatDemand: (demandId: string, choice: DemandChoice, reply: string) => void;
+  setFanDemand: (demand: FanDemand) => void;
   readChat: (threadId: string) => void;
   setPulseStory: (entryId: string, story: PulseStory) => void;
   choosePulse: (entryId: string, index: number) => void;
@@ -1922,17 +1927,39 @@ function gameReducer(state: GameState, action: GameAction): GameState {
             }
           : social;
 
+      // Pressão da torcida: o pedido é cobrado com o resultado na mão
+      let finalTeam = teamWithBudget ?? recalculated.team;
+      let finalBoard = updatedBoard;
+      let fanDemand = state.livelife.fanDemand;
+      if (finalTeam && fanDemand?.matchId === action.input.matchId && fanDemand.status === 'open') {
+        const starterIds = action.input.lineup?.formation.map(f => f.playerId) ?? [];
+        const outcome = fanOutcome(fanDemand, starterIds, result);
+        fanDemand = { ...fanDemand, status: outcome.attended ? 'attended' : 'ignored' };
+        if (outcome.delta) {
+          const value = clampConfidence(finalTeam.supporterConfidence + outcome.delta);
+          finalTeam = { ...finalTeam, supporterConfidence: value };
+          finalBoard = {
+            ...finalBoard,
+            supporterHistory: [
+              { date: dateStr, value, reason: outcome.reason },
+              ...(finalBoard.supporterHistory ?? []),
+            ].slice(0, 50),
+          };
+        }
+      }
+
       return {
         ...state,
         matches: updatedMatches,
         ...recalculated,
         players: playersWithMorale,
-        team: teamWithBudget ?? recalculated.team,
-        board: updatedBoard,
+        team: finalTeam,
+        board: finalBoard,
         finance: nextFinance,
         social: socialWithRecords,
         livelife: {
           ...state.livelife,
+          fanDemand,
           moraleReview: {
             matchId: action.input.matchId,
             opponent: updatedMatches.find(m => m.id === action.input.matchId)?.opponent ?? '',
@@ -2035,6 +2062,12 @@ function gameReducer(state: GameState, action: GameAction): GameState {
 
     case 'CHAT_REPLY':
       return { ...state, ...resolveChatReply(state, action.threadId, action.reply, action.judgement) };
+
+    case 'CHAT_DEMAND':
+      return { ...state, ...answerDemand(state, action.demandId, action.choice, action.reply) };
+
+    case 'SET_FAN_DEMAND':
+      return { ...state, livelife: { ...state.livelife, fanDemand: action.demand } };
 
     case 'CHAT_READ':
       return { ...state, ...markChatRead(state, action.threadId) };
@@ -2699,6 +2732,10 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         finance,
         team,
         board,
+        livelife: {
+          ...state.livelife,
+          chats: openPulseChat(state.livelife.chats, output.historyEntry, players, pulseDate),
+        },
       };
     }
 
@@ -3149,8 +3186,12 @@ function gameReducer(state: GameState, action: GameAction): GameState {
         today: result.nextDate.slice(0, 10),
         matches: state.matches,
         players,
+        season: state.season,
       });
-      livelife = { ...livelife, chats: chatTick.chats };
+      livelife = {
+        ...livelife,
+        chats: openPulseChat(chatTick.chats, pendingDailyPulse, players, result.nextDate.slice(0, 10)),
+      };
       if (Object.keys(chatTick.moraleByPlayer).length) {
         players = players.map(p => {
           const delta = chatTick.moraleByPlayer[p.id];
@@ -5243,6 +5284,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'CHAT_REPLY', threadId, reply, judgement });
   }
 
+  function answerChatDemand(demandId: string, choice: DemandChoice, reply: string) {
+    dispatch({ type: 'CHAT_DEMAND', demandId, choice, reply });
+  }
+
+  function setFanDemand(demand: FanDemand) {
+    dispatch({ type: 'SET_FAN_DEMAND', demand });
+  }
+
   function readChat(threadId: string) {
     dispatch({ type: 'CHAT_READ', threadId });
   }
@@ -6065,6 +6114,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         updateWeeklyRecap,
         sendChat,
         replyChat,
+        answerChatDemand,
+        setFanDemand,
         readChat,
         setPulseStory,
         choosePulse,

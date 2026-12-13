@@ -14,7 +14,7 @@ import MoneyAmountHint from '../../components/MoneyAmountHint/MoneyAmountHint';
 import GoalSetupModal from '../../components/GoalSetupModal/GoalSetupModal';
 import KitsSection from '../../components/KitEditor/KitsSection';
 import { resolveKits } from '../../types/Kit';
-import { leagueGoalAwaitingUpdate } from '../../utils/boardGoals';
+import { goalProgressRatio, leagueGoalAwaitingUpdate } from '../../utils/boardGoals';
 import {
   parseSeasonImport,
   downloadSeasonImportTemplate,
@@ -1283,26 +1283,6 @@ export default function Board() {
       )}
     </div>
   );
-}
-
-/** Barra 0–1 só para metas onde "mais perto do alvo" tem leitura direta de progresso. */
-function goalProgressRatio(goal: BoardGoal): number | null {
-  if (goal.target <= 0) return null;
-  switch (goal.kind) {
-    case 'sell_players':
-    case 'sign_players':
-    case 'dont_spend_over':
-    case 'wage_bill_cap':
-    case 'reduce_debt':
-    case 'positive_balance':
-      return Math.max(0, Math.min(1, goal.current / goal.target));
-    case 'cup_stage':
-      return Math.max(0, Math.min(1, goal.current / goal.target));
-    case 'win_competition':
-      return Math.max(0, Math.min(1, goal.current));
-    default:
-      return null;
-  }
 }
 
 const STATUS_BADGE_LABELS: Record<string, string> = {

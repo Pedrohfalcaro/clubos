@@ -4,7 +4,7 @@ import { isAiOn, loadAiSettings } from '../../ai/aiSettings';
 import { generateChatReply } from '../../ai/chatAi';
 import { boardDossier, playerDossier } from '../../ai/chatContext';
 import { describeAiError } from '../../ai/pressRoom';
-import type { ChatJudgement } from '../../types/Chat';
+import type { ChatDemand, ChatJudgement } from '../../types/Chat';
 import {
   BOARD_THREADS,
   PER_PERSON_QUOTA,
@@ -16,12 +16,16 @@ import {
 } from '../../utils/chat';
 import {
   boardSuggestions,
+  demandOptions,
   guessJudgement,
   playerSuggestions,
   templateReply,
+  templateVerdictReply,
   type ChatSuggestion,
+  type DemandOption,
 } from '../../utils/chatTemplates';
-import { wageBill } from '../../utils/finance';
+import { formatMoneyFull, wageBill } from '../../utils/finance';
+import { temperOf } from '../../utils/personality';
 import Avatar from '../Social/Avatar';
 import styles from './Chats.module.css';
 
@@ -39,7 +43,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 const typingPause = () => new Promise(resolve => setTimeout(resolve, 700 + Math.random() * 700));
 
 export default function Chats() {
-  const { state, sendChat, replyChat, readChat } = useGame();
+  const { state, sendChat, replyChat, readChat, answerChatDemand } = useGame();
   const today = (state.currentDate ?? new Date().toISOString()).slice(0, 10);
   const chats = currentChats(state.livelife.chats, today);
   const [tab, setTab] = useState<Tab>(() =>
@@ -93,11 +97,52 @@ export default function Chats() {
 
   const left = Math.max(0, WEEK_QUOTA - chats.week.effective);
   const effectHere = !!selected && hasEffectLeft(chats, selected);
+  const demand = player ? chats.demands?.find(d => d.playerId === player.id && d.status === 'open') : undefined;
+  const temperHint = player ? temperOf(player.personality).hint : '';
   const suggestions: ChatSuggestion[] = player
     ? playerSuggestions(player.morale ?? 70)
     : director
       ? boardSuggestions(state.team.boardConfidence)
       : [];
+
+  async function decide(target: ChatDemand, option: DemandOption) {
+    const threadId = selected;
+    const team = state.team;
+    if (!threadId || !team || !player || busy) return;
+    const history = chats.threads[threadId] ?? [];
+    setError('');
+    setBusy(threadId);
+    sendChat(threadId, option.text);
+
+    let reply = '';
+    const ai = loadAiSettings();
+    if (isAiOn(ai)) {
+      try {
+        const dossier = playerDossier({
+          team,
+          managerName: state.manager?.name ?? 'o técnico',
+          matches: state.matches,
+          promises: chats.promises.filter(p => p.threadId === threadId),
+          player,
+          demand: target,
+        });
+        const out = await generateChatReply(ai, {
+          dossier,
+          history,
+          message: option.text,
+          hasEffect: true,
+          verdict: option.label,
+        });
+        reply = out.reply;
+      } catch (e) {
+        setError(`${describeAiError(e)} Usei uma resposta pronta.`);
+      }
+    } else {
+      await typingPause();
+    }
+    answerChatDemand(target.id, option.choice, reply || templateVerdictReply(option.choice));
+    setBusy(null);
+  }
 
   async function send(text: string, preset?: ChatJudgement) {
     const message = text.trim();
@@ -139,7 +184,12 @@ export default function Chats() {
         }
         out = await generateChatReply(ai, {
           dossier: player
-            ? playerDossier({ ...common, player })
+            ? playerDossier({
+                ...common,
+                player,
+                demand,
+                events: state.pulse.history.filter(e => e.atletaId === player.id).slice(0, 2),
+              })
             : boardDossier({
                 ...common,
                 role: director!.role,
@@ -273,7 +323,7 @@ export default function Chats() {
                   <strong>{player?.name ?? director!.name}</strong>
                   <small>
                     {player
-                      ? `${player.position} · moral ${player.morale ?? 70}${player.personality ? ` · ${player.personality}` : ''}`
+                      ? `${player.position} · moral ${player.morale ?? 70}${player.personality ? ` · ${player.personality}` : ''}${temperHint ? ` (${temperHint})` : ''}`
                       : `Confiança da diretoria ${state.team.boardConfidence}`}
                   </small>
                 </div>
@@ -286,7 +336,9 @@ export default function Chats() {
                 .filter(p => p.threadId === selected && p.status === 'open')
                 .map(p => (
                   <p key={p.id} className={styles.promise}>
-                    {p.kind === 'minutes'
+                    {p.kind === 'raise'
+                      ? `Promessa em aberto: salário de ${formatMoneyFull(p.amount ?? 0)} em até ${p.window} jogos (ajuste no Elenco).`
+                      : p.kind === 'minutes'
                       ? `Promessa em aberto: jogar ${p.need} dos ${p.window} jogos a partir de ${p.createdAt.split('-').reverse().join('/')}.`
                       : `Meta em aberto: ${p.need} vitórias em ${p.window} jogos a partir de ${p.createdAt.split('-').reverse().join('/')}.`}
                   </p>
@@ -308,6 +360,29 @@ export default function Chats() {
               </div>
 
               {error && <p className={styles.error}>{error}</p>}
+
+              {demand && (
+                <div className={styles.demand}>
+                  <p>
+                    {demand.kind === 'raise' ? 'Pedido de aumento' : `Proposta de ${demand.club}`}:{' '}
+                    <strong>{formatMoneyFull(demand.amount)}</strong> por mês (hoje {formatMoneyFull(player!.salary ?? 0)}).
+                  </p>
+                  <div>
+                    {demandOptions(demand).map(option => (
+                      <button
+                        key={option.choice}
+                        type="button"
+                        className={styles.chip}
+                        disabled={!!busy}
+                        title={option.text}
+                        onClick={() => void decide(demand, option)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className={styles.suggestions}>
                 {suggestions.map(s => (

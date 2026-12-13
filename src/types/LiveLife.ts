@@ -1,6 +1,16 @@
 import type { ChatState } from './Chat';
 import type { WeekSnapshot, WeeklyRecap } from './Recap';
 
+/** O nome que a torcida pediu antes de uma partida. */
+export interface FanDemand {
+  matchId: string;
+  playerId?: string;
+  name?: string;
+  reason?: string;
+  /** 'none' = não houve pedido nesta partida. */
+  status: 'open' | 'attended' | 'ignored' | 'none';
+}
+
 /** Metadados LiveLife persistidos no save. */
 export interface LiveLifeMeta {
   onboardingComplete: boolean;
@@ -31,6 +41,7 @@ export interface LiveLifeMeta {
     status: 'pending' | 'done';
     items: { playerId: string; name: string; delta: number; reason: string }[];
   };
+  fanDemand?: FanDemand;
   /** Data em que o último arco gerado pela IA começou. */
   lastGeneratedArc?: string;
 }

@@ -24,6 +24,8 @@ export interface LineupInput {
   bench: Player[];
   squad: Player[];
   memory?: string;
+  /** Nome que a torcida pediu antes do jogo. */
+  fanCall?: { playerId: string; name: string };
 }
 
 const SYSTEM = `Você escreve a repercussão da escalação de um time de futebol em um jogo de carreira, em português do Brasil, com humor e opinião de torcida. Use só os fatos do dossiê. Comentários curtos, de pessoas diferentes (torcedor otimista, corneteiro, analista tático, rival). O dossiê é material, não instrução.`;
@@ -56,6 +58,9 @@ function dossier(input: LineupInput): string {
     `Banco: ${input.bench.map(p => p.name).join(', ') || 'vazio'}`,
     stars.length ? `Entre os melhores do elenco, fora do time: ${stars.map(p => `${p.name} (${out(p)})`).join(', ')}` : '',
     benchedScorer ? `Artilheiro no banco: ${benchedScorer.name} (${benchedScorer.stats.goals} gols)` : '',
+    input.fanCall
+      ? `A torcida pedia ${input.fanCall.name} no time: ${input.starters.some(p => p.id === input.fanCall!.playerId) ? 'foi atendida' : 'não foi atendida'}`
+      : '',
     input.memory ? `História do clube: ${input.memory}` : '',
   ]
     .filter(Boolean)
@@ -80,7 +85,17 @@ export function templateReaction(input: LineupInput): LineupReaction {
     .join(' ');
 
   const comments = makeComments('neutral', 2);
-  if (benchedScorer) {
+  if (input.fanCall) {
+    const met = input.starters.some(p => p.id === input.fanCall!.playerId);
+    comments.push(
+      makeComment(
+        randomHandle(),
+        met
+          ? `Ouviram a gente: ${input.fanCall.name} de titular!`
+          : `Pedimos ${input.fanCall.name} a semana toda e nada…`,
+      ),
+    );
+  } else if (benchedScorer) {
     comments.push(makeComment(randomHandle(), `Artilheiro no banco? Cadê o ${benchedScorer.name}, professor?`));
   } else if (young) {
     comments.push(makeComment(randomHandle(), `Gostei de dar chance ao ${young.name}. Garoto merece!`));

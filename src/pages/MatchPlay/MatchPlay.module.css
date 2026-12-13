@@ -479,3 +479,29 @@
     padding: 20px 24px;
   }
 }
+
+.fanCall {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.fanCall strong {
+  color: var(--text-h);
+}
+
+.fanCall small {
+  opacity: 0.75;
+}
+
+.fanCallMet {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.08);
+}

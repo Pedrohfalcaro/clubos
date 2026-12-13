@@ -1,5 +1,5 @@
 /** Partes do reducer das conversas (fora do GameContext para não inflar o arquivo). */
-import type { ChatJudgement } from '../types/Chat';
+import type { ChatJudgement, DemandChoice } from '../types/Chat';
 import type { BoardState } from '../types/Board';
 import type { ClubFinance } from '../types/Finance';
 import type { LiveLifeMeta } from '../types/LiveLife';
@@ -11,11 +11,13 @@ import {
   boardDecision,
   chatMessage,
   currentChats,
+  demandOutcome,
   hasEffectLeft,
   makePromise,
   moraleDelta,
 } from '../utils/chat';
 import { wageBill } from '../utils/finance';
+import { byPersonality } from '../utils/personality';
 
 interface ChatSlice {
   currentDate: string | null;
@@ -46,6 +48,59 @@ export function markChatRead(state: ChatSlice, threadId: string): Partial<ChatSl
   return { livelife: { ...state.livelife, chats: { ...chats, unread: chats.unread.filter(id => id !== threadId) } } };
 }
 
+/** Decisão sobre um pedido (aumento ou proposta). Não gasta a cota de conversas. */
+export function answerDemand(
+  state: ChatSlice,
+  demandId: string,
+  choice: DemandChoice,
+  reply: string,
+): Partial<ChatSlice> {
+  const date = today(state);
+  let chats = currentChats(state.livelife.chats, date);
+  const demand = chats.demands?.find(d => d.id === demandId && d.status === 'open');
+  if (!demand) return {};
+  if (choice === 'stall' && demand.stalled) return {};
+  const threadId = `player:${demand.playerId}`;
+  const outcome = demandOutcome(demand, choice);
+  const player = state.players.find(p => p.id === demand.playerId);
+  if (!player) return {};
+  const delta = byPersonality(outcome.morale, player.personality);
+  const players = state.players.map(p =>
+    p.id === player.id
+      ? { ...p, morale: clamp((p.morale ?? 70) + delta), salary: outcome.salary ?? p.salary }
+      : p,
+  );
+
+  chats = {
+    ...chats,
+    demands: chats.demands!.map(d =>
+      d.id === demandId ? { ...d, status: outcome.status, stalled: d.stalled || choice === 'stall' } : d,
+    ),
+  };
+  if (outcome.promise) {
+    const minutes = outcome.promise === 'minutes';
+    const already = chats.promises.some(
+      p => p.threadId === threadId && p.kind === outcome.promise && p.status === 'open',
+    );
+    if (!already) {
+      const promise = makePromise(
+        threadId,
+        outcome.promise,
+        date,
+        minutes ? 3 : 5,
+        minutes ? 2 : 1,
+        minutes ? undefined : demand.amount,
+      );
+      chats = { ...chats, promises: [...chats.promises, promise].slice(-30) };
+    }
+  }
+  chats = appendMessages(chats, threadId, [
+    chatMessage('them', reply, date),
+    chatMessage('system', `${outcome.note} · Moral ${signed(delta)}`, date),
+  ]);
+  return { players, livelife: { ...state.livelife, chats } };
+}
+
 /** Acrescenta a resposta e aplica o efeito, se ainda houver cota nesta semana. */
 export function resolveChatReply(
   state: ChatSlice,
@@ -73,7 +128,8 @@ export function resolveChatReply(
 
   if (effective && threadId.startsWith('player:')) {
     const playerId = threadId.slice('player:'.length);
-    const delta = moraleDelta(judgement, repeats);
+    const personality = players.find(p => p.id === playerId)?.personality;
+    const delta = byPersonality(moraleDelta(judgement, repeats), personality);
     if (delta) {
       players = players.map(p => (p.id === playerId ? { ...p, morale: clamp((p.morale ?? 70) + delta) } : p));
       notes.push(`Moral ${signed(delta)}`);

@@ -1,5 +1,5 @@
 /** Sugestões de mensagem e respostas prontas (usadas sem IA ou quando ela falha). */
-import type { BoardRequest, ChatJudgement, ChatTone } from '../types/Chat';
+import type { BoardRequest, ChatDemand, ChatJudgement, ChatTone, DemandChoice } from '../types/Chat';
 import type { BoardDecision } from './chat';
 
 export interface ChatSuggestion {
@@ -57,6 +57,48 @@ export function boardSuggestions(confidence: number): ChatSuggestion[] {
       judgement: judge('honest', confidence < 50 ? 1 : 0),
     },
   ];
+}
+
+export interface DemandOption {
+  choice: DemandChoice;
+  label: string;
+  /** O que o técnico manda na conversa. */
+  text: string;
+}
+
+export function demandOptions(demand: ChatDemand): DemandOption[] {
+  const offer = demand.kind === 'offer';
+  const options: DemandOption[] = [
+    {
+      choice: 'accept',
+      label: offer ? 'Cobrir a proposta' : 'Aceitar o aumento',
+      text: offer ? 'Vamos cobrir essa proposta. Quero você aqui.' : 'Fechado. O aumento é seu, você mereceu.',
+    },
+    {
+      choice: 'promise',
+      label: offer ? 'Prometer protagonismo' : 'Prometer revisar',
+      text: offer
+        ? 'Não vou igualar o dinheiro agora, mas você vai jogar. Fica comigo.'
+        : 'Agora não dá, mas prometo revisar o seu salário nas próximas semanas.',
+    },
+    { choice: 'stall', label: 'Deixar para depois', text: 'Me dá um tempo. Vamos voltar nesse assunto em breve.' },
+    {
+      choice: 'deny',
+      label: 'Negar',
+      text: offer ? 'Não vou cobrir essa proposta.' : 'Não vai haver aumento agora.',
+    },
+  ];
+  return demand.stalled ? options.filter(o => o.choice !== 'stall') : options;
+}
+
+export function templateVerdictReply(choice: DemandChoice): string {
+  const replies: Record<DemandChoice, string[]> = {
+    accept: ['Obrigado, professor. Vou retribuir em campo.', 'Era isso que eu queria ouvir. Conte comigo.'],
+    promise: ['Vou confiar na sua palavra, professor.', 'Tudo bem. Mas eu vou cobrar, hein.'],
+    stall: ['Entendo, mas não posso esperar muito.', 'Tá certo. Só não demora, professor.'],
+    deny: ['Poxa… eu esperava outra coisa.', 'Entendido. Não vou fingir que gostei.'],
+  };
+  return pick(replies[choice]);
 }
 
 const AGGRESSIVE = /\b(idiota|burro|lixo|inútil|inutil|vergonha|cala|calado|merda|otário|otario|vai embora)\b/i;

@@ -67,3 +67,23 @@
   .hasChat .chat { display: flex; }
   .back { display: inline; }
 }
+
+.demand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 13px;
+}
+
+.demand p {
+  margin: 0;
+}
+
+.demand div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

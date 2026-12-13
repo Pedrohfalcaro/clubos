@@ -25,7 +25,9 @@ export interface ChatJudgement {
 export interface ChatPromise {
   id: string;
   threadId: string;
-  kind: 'minutes' | 'wins';
+  kind: 'minutes' | 'wins' | 'raise';
+  /** Salário prometido (só em 'raise'). */
+  amount?: number;
   createdAt: string;
   /** Jogos observados a partir da promessa. */
   window: number;
@@ -33,6 +35,24 @@ export interface ChatPromise {
   need: number;
   status: 'open' | 'kept' | 'broken' | 'cancelled';
 }
+
+/** Pedido que um jogador leva ao técnico e que espera uma decisão. */
+export interface ChatDemand {
+  id: string;
+  playerId: string;
+  /** Aumento de salário ou proposta de outro clube. */
+  kind: 'raise' | 'offer';
+  createdAt: string;
+  season: number;
+  /** Salário pedido (ou oferecido pelo outro clube). */
+  amount: number;
+  club?: string;
+  status: 'open' | 'accepted' | 'promised' | 'denied' | 'expired';
+  /** O técnico já pediu para conversar depois. */
+  stalled?: boolean;
+}
+
+export type DemandChoice = 'accept' | 'promise' | 'stall' | 'deny';
 
 export interface ChatWeek {
   start: string;
@@ -48,6 +68,7 @@ export interface ChatState {
   unread: string[];
   week: ChatWeek;
   promises: ChatPromise[];
+  demands?: ChatDemand[];
   /** Última temporada em que a diretoria liberou verba extra. */
   fundsSeason?: number;
   /** Última vez que cada um puxou assunto por conta própria. */

@@ -62,6 +62,7 @@ import { careerMemory } from '../../ai/chronicle';
 import { isAiOn, loadAiSettings } from '../../ai/aiSettings';
 import { aiReaction, templateReaction, type LineupInput, type LineupReaction } from '../../ai/lineupReaction';
 import { newSocialPost } from '../../types/Social';
+import { pickFanDemand } from '../../utils/fanDemand';
 import styles from './MatchPlay.module.css';
 
 type Step =
@@ -134,7 +135,7 @@ function sanitizeLineup(
 export default function MatchPlay() {
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
-  const { state, getMatch, completeMatch, updateCompletedMatch, addSocialPost } = useGame();
+  const { state, getMatch, completeMatch, updateCompletedMatch, addSocialPost, setFanDemand } = useGame();
 
   const match = matchId ? getMatch(matchId) : undefined;
   const isEdit = match?.status === 'completed';
@@ -273,6 +274,19 @@ export default function MatchPlay() {
     });
   }, [goalsAgainst]);
 
+  const [reaction, setReaction] = useState<{ sig: string; loading: boolean; data?: LineupReaction } | null>(null);
+  const postedReaction = useRef(new Set<string>());
+
+  // A torcida escolhe o nome uma vez, olhando o time previsto ao abrir a escalação
+  const fanDemand = match && state.livelife.fanDemand?.matchId === match.id ? state.livelife.fanDemand : undefined;
+  // Espera os 11 para saber quem ficou de fora
+  const needsFanDemand = !!match && !isEdit && !!state.team && !fanDemand && starters.length >= 11;
+  useEffect(() => {
+    if (needsFanDemand) setFanDemand(pickFanDemand(match!, players, starters, state.matches, gameDate));
+  });
+  const fanCall = fanDemand?.playerId && !isEdit ? fanDemand : undefined;
+  const fanCallMet = !!fanCall && starters.includes(fanCall.playerId!);
+
   if (!match || !homeAway) {
     return (
       <div className={styles.notFound}>
@@ -365,8 +379,6 @@ export default function MatchPlay() {
 
   // Repercussão da escalação (manchete + comentários) ao confirmar o time
   const lineupSig = `${formationKey}:${formation.map(f => f.playerId).sort().join(',')}`;
-  const [reaction, setReaction] = useState<{ sig: string; loading: boolean; data?: LineupReaction } | null>(null);
-  const postedReaction = useRef(new Set<string>());
   const reactionNow = reaction && reaction.sig === lineupSig ? reaction : null;
 
   function startReaction() {
@@ -381,6 +393,7 @@ export default function MatchPlay() {
       bench: bench.flatMap(id => players.find(p => p.id === id) ?? []),
       squad: players,
       memory: careerMemory(state.team),
+      fanCall: fanCall ? { playerId: fanCall.playerId!, name: fanCall.name! } : undefined,
     };
     setReaction({ sig, loading: true });
     const ai = loadAiSettings();
@@ -552,6 +565,17 @@ export default function MatchPlay() {
               </label>
             )}
           </div>
+          {fanCall && (
+            <div className={`${styles.fanCall} ${fanCallMet ? styles.fanCallMet : ''}`} role="status">
+              <strong>A torcida pede {fanCall.name}</strong>
+              <span>
+                {fanCall.reason}. {fanCallMet ? 'Está no time titular.' : 'Está fora do time titular.'}
+              </span>
+              <small>
+                Confiança da torcida: atendido e vitória +2 · ignorado e vitória +1 · ignorado e derrota −3.
+              </small>
+            </div>
+          )}
           <FormationPicker
             value={formationKey}
             onChange={handleFormationChange}

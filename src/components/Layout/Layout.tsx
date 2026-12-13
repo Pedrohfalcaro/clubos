@@ -79,15 +79,13 @@ const NAV_GROUPS: NavGroup[] = [
     icon: 'user',
     items: [
       { to: '/manager', label: 'Pessoal' },
-      { to: '/under/metas', label: 'Metas' },
+      { to: '/metas', label: 'Metas' },
       { to: '/trofeus', label: 'Conquistas' },
     ],
   },
 ];
 
-const WIP_ROUTES = new Set([
-  '/under/metas',
-]);
+const WIP_ROUTES = new Set<string>();
 
 export default function Layout() {
   const { state, resetGame } = useGame();

@@ -26,6 +26,8 @@ export async function generateChatReply(
     hasEffect: boolean;
     /** Só para a diretoria: o que ela decide para cada pedido. */
     decisions?: string;
+    /** O técnico acabou de decidir sobre um pedido do jogador. */
+    verdict?: string;
   },
 ): Promise<ChatReply> {
   const history = input.history
@@ -49,6 +51,7 @@ ${history || '(início da conversa)'}
 ${input.message}
 </mensagem_do_tecnico>
 ${input.decisions ? `\nSe o técnico fizer um destes pedidos, sua resposta DEVE seguir a decisão:\n${input.decisions}\n` : ''}
+${input.verdict ? `\nO técnico acabou de decidir sobre o seu pedido: ${input.verdict}. Reaja a essa decisão, no seu jeito.\n` : ''}
 Responda em "reply" e classifique a última mensagem do técnico:
 - "tone": o tom dela.
 - "quality": como o personagem a recebe, de "-2" (muito mal) a "2" (muito bem). Use "0" para conversa trivial, repetitiva ou que não muda nada. Elogio vazio ou insistente não passa de "0".

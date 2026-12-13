@@ -419,6 +419,26 @@ export function tickLeaguePacing(
   };
 }
 
+/** Barra 0–1 só para metas onde "mais perto do alvo" tem leitura direta de progresso. */
+export function goalProgressRatio(goal: BoardGoal): number | null {
+  if (goal.target <= 0) return null;
+  switch (goal.kind) {
+    case 'sell_players':
+    case 'sign_players':
+    case 'dont_spend_over':
+    case 'wage_bill_cap':
+    case 'reduce_debt':
+    case 'positive_balance':
+      return Math.max(0, Math.min(1, goal.current / goal.target));
+    case 'cup_stage':
+      return Math.max(0, Math.min(1, goal.current / goal.target));
+    case 'win_competition':
+      return Math.max(0, Math.min(1, goal.current));
+    default:
+      return null;
+  }
+}
+
 /** Verdadeiro quando as rodadas da liga já terminaram mas a meta ainda está ativa. */
 export function leagueGoalAwaitingUpdate(goal: BoardGoal, comp: SeasonCompetition | undefined): boolean {
   if (goal.kind !== 'league_position' || goal.status !== 'active') return false;

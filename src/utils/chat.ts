@@ -5,19 +5,25 @@
  */
 import type {
   BoardRequest,
+  ChatDemand,
   ChatJudgement,
   ChatMessage,
   ChatPromise,
   ChatState,
   ChatWeek,
+  DemandChoice,
 } from '../types/Chat';
 import type { Match } from '../types/Match';
 import type { Player } from '../types/Player';
+import type { PulseCategory, PulseHistoryEntry } from '../pulse/types';
+import { byPersonality, temperOf } from './personality';
 
 /** Conversas com efeito por semana de jogo (somando todo mundo) e por pessoa. */
 export const WEEK_QUOTA = 6;
 export const PER_PERSON_QUOTA = 2;
 const MAX_MESSAGES = 40;
+/** Dias que um pedido espera resposta antes de azedar. */
+export const DEMAND_DAYS = 14;
 
 export const BOARD_THREADS = [
   { id: 'board:president', name: 'Presidente', role: 'presidente do clube, preocupado com resultados e imagem' },
@@ -121,8 +127,57 @@ export function makePromise(
   today: string,
   window: number,
   need: number,
+  amount?: number,
 ): ChatPromise {
-  return { id: `p-${threadId}-${Date.now().toString(36)}`, threadId, kind, createdAt: today, window, need, status: 'open' };
+  const id = `p-${threadId}-${kind}-${Date.now().toString(36)}`;
+  return { id, threadId, kind, createdAt: today, window, need, status: 'open', ...(amount ? { amount } : {}) };
+}
+
+/** Jogos disputados desde a promessa, dentro da janela combinada. */
+function promiseGames(promise: ChatPromise, matches: Match[]): Match[] {
+  return matches
+    .filter(m => m.status === 'completed' && m.date.slice(0, 10) >= promise.createdAt)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, promise.window);
+}
+
+/** Quanto da promessa já foi feito (para a tela de Metas). */
+export function promiseProgress(promise: ChatPromise, matches: Match[]): { done: number; games: number } {
+  const games = promiseGames(promise, matches);
+  const playerId = promise.threadId.replace('player:', '');
+  const done = games.filter(m =>
+    promise.kind === 'wins' ? m.result === 'win' : m.playerMatches?.includes(playerId),
+  ).length;
+  return { done, games: games.length };
+}
+
+export interface DemandOutcome {
+  /** Moral antes de a personalidade entrar na conta. */
+  morale: number;
+  /** Novo salário, quando o técnico paga. */
+  salary?: number;
+  status: ChatDemand['status'];
+  promise?: ChatPromise['kind'];
+  note: string;
+}
+
+export function demandOutcome(demand: ChatDemand, choice: DemandChoice): DemandOutcome {
+  const offer = demand.kind === 'offer';
+  if (choice === 'accept') {
+    return {
+      morale: offer ? 5 : 6,
+      salary: demand.amount,
+      status: 'accepted',
+      note: offer ? 'Proposta coberta' : 'Aumento concedido',
+    };
+  }
+  if (choice === 'promise') {
+    return offer
+      ? { morale: 3, status: 'promised', promise: 'minutes', note: 'Promessa registrada: jogar 2 dos próximos 3 jogos' }
+      : { morale: 2, status: 'promised', promise: 'raise', note: 'Promessa registrada: reajustar o salário em até 5 jogos' };
+  }
+  if (choice === 'stall') return { morale: -2, status: 'open', note: 'Resposta adiada' };
+  return { morale: offer ? -7 : -6, status: 'denied', note: offer ? 'Proposta não coberta' : 'Aumento negado' };
 }
 
 export interface ChatTickResult {
@@ -136,10 +191,7 @@ function resolvePromise(
   matches: Match[],
   players: Player[],
 ): 'open' | 'kept' | 'broken' | 'cancelled' {
-  const games = matches
-    .filter(m => m.status === 'completed' && m.date.slice(0, 10) >= promise.createdAt)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, promise.window);
+  const games = promiseGames(promise, matches);
   if (promise.kind === 'wins') {
     const wins = games.filter(m => m.result === 'win').length;
     if (wins >= promise.need) return 'kept';
@@ -148,15 +200,19 @@ function resolvePromise(
   const playerId = promise.threadId.replace('player:', '');
   const player = players.find(p => p.id === playerId);
   if (!player) return 'cancelled';
+  if (promise.kind === 'raise') {
+    if ((player.salary ?? 0) >= (promise.amount ?? 0)) return 'kept';
+    return games.length >= promise.window ? 'broken' : 'open';
+  }
   const played = games.filter(m => m.playerMatches?.includes(playerId)).length;
   if (played >= promise.need) return 'kept';
   if (player.availability === 'lesionado') return 'cancelled';
   return games.length >= promise.window ? 'broken' : 'open';
 }
 
-type Reason = 'unhappy' | 'injured' | 'minutes' | 'contract';
+type Reason = 'unhappy' | 'injured' | 'minutes' | 'contract' | 'raise' | 'offer';
 
-const OPENERS: Record<Reason, string[]> = {
+const OPENERS: Record<Exclude<Reason, 'raise' | 'offer'>, string[]> = {
   unhappy: [
     'Professor, posso falar um minuto? Não estou bem com as coisas por aqui.',
     'Preciso ser sincero com o senhor: ando desanimado.',
@@ -175,7 +231,88 @@ const OPENERS: Record<Reason, string[]> = {
   ],
 };
 
-function initiativeReason(player: Player, completed: number): Reason | null {
+const money = (value: number) => `R$ ${value.toLocaleString('pt-BR')}`;
+
+interface SquadContext {
+  completed: number;
+  averageOverall: number;
+  averageSalary: number;
+  season: number;
+  demands: ChatDemand[];
+}
+
+/** Um pedido por vez no elenco, e no máximo um de cada tipo por jogador na temporada. */
+function moneyReason(player: Player, ctx: SquadContext): 'raise' | 'offer' | null {
+  const salary = player.salary ?? 0;
+  if (salary <= 0 || ctx.completed < 4 || ctx.demands.some(d => d.status === 'open')) return null;
+  const asked = (kind: ChatDemand['kind']) =>
+    ctx.demands.some(d => d.playerId === player.id && d.kind === kind && d.season === ctx.season);
+  const appetite = temperOf(player.personality).money;
+  const played = player.stats?.matches ?? 0;
+  const involved = (player.stats?.goals ?? 0) + (player.stats?.assists ?? 0);
+  const inForm = played >= 6 && (involved >= played * 0.35 || player.overall >= ctx.averageOverall + 2);
+  if (!asked('offer') && player.overall >= ctx.averageOverall + 3 && Math.random() < 0.03 * appetite) return 'offer';
+  if (!asked('raise') && inForm && salary < ctx.averageSalary * 1.3 && Math.random() < 0.06 * appetite) return 'raise';
+  return null;
+}
+
+function newDemand(player: Player, kind: ChatDemand['kind'], today: string, season: number, matches: Match[]): ChatDemand {
+  const salary = player.salary ?? 0;
+  const amount = Math.max(salary + 1, Math.round((salary * (kind === 'offer' ? 1.35 : 1.2)) / 100) * 100);
+  const rivals = [...new Set(matches.map(m => m.opponent))];
+  return {
+    id: `d-${player.id}-${Date.now().toString(36)}`,
+    playerId: player.id,
+    kind,
+    createdAt: today,
+    season,
+    amount,
+    ...(kind === 'offer'
+      ? { club: rivals[Math.floor(Math.random() * rivals.length)] ?? 'um clube de fora' }
+      : {}),
+    status: 'open',
+  };
+}
+
+function demandOpener(demand: ChatDemand, salary: number): string {
+  return demand.kind === 'offer'
+    ? `Professor, chegou uma proposta: ${demand.club} me oferece ${money(demand.amount)} por mês. Quero ouvir o senhor antes de responder.`
+    : `Professor, pelo que venho entregando, queria conversar sobre o salário. Hoje são ${money(salary)}; acho justo ${money(demand.amount)}.`;
+}
+
+const PULSE_OPENERS: Partial<Record<PulseCategory, string>> = {
+  lesao: 'Queria que o senhor soubesse por mim como estou.',
+  familia: 'É coisa de casa, mas achei melhor o senhor saber.',
+  escandalo: 'Sei que o assunto correu. Queria me explicar.',
+  transferencia: 'Antes que falem por mim, queria conversar.',
+  imprensa: 'O senhor viu o que saiu na imprensa?',
+  torcida: 'O que o senhor achou dessa história com a torcida?',
+  diretoria: 'Fiquei sabendo que isso chegou na diretoria.',
+};
+
+/** Um evento do Pulse que envolve um jogador faz ele procurar o técnico. */
+export function openPulseChat(
+  input: ChatState | undefined,
+  entry: PulseHistoryEntry | null | undefined,
+  players: Player[],
+  today: string,
+): ChatState | undefined {
+  if (!entry?.atletaId || entry.categoria === 'nenhum') return input;
+  const player = players.find(p => p.id === entry.atletaId);
+  if (!player || player.status === 'Aposentado' || player.status === 'Emprestado') return input;
+  const threadId = playerThread(player.id);
+  const opener = PULSE_OPENERS[entry.categoria] ?? 'Queria falar com o senhor sobre isso.';
+  const chats = appendMessages(currentChats(input, today), threadId, [
+    chatMessage('them', `Professor, sobre "${entry.titulo}": ${opener}`, today),
+  ]);
+  return {
+    ...chats,
+    unread: [...new Set([...chats.unread, threadId])],
+    lastInitiative: { ...chats.lastInitiative, [player.id]: today },
+  };
+}
+
+function initiativeReason(player: Player, completed: number): Exclude<Reason, 'raise' | 'offer'> | null {
   if ((player.morale ?? 70) < 45) return 'unhappy';
   if (player.availability === 'lesionado' && (player.injuryDaysRemaining ?? 0) >= 14) return 'injured';
   if (completed >= 5 && (player.stats?.matches ?? 0) === 0 && player.overall >= 70) return 'minutes';
@@ -189,6 +326,7 @@ export function tickChats(input: {
   today: string;
   matches: Match[];
   players: Player[];
+  season: number;
 }): ChatTickResult {
   let chats = currentChats(input.chats, input.today);
   const moraleByPlayer: Record<string, number> = {};
@@ -199,16 +337,21 @@ export function tickChats(input: {
     chats = { ...chats, unread: [...new Set([...chats.unread, threadId])] };
   };
 
+  const moveMorale = (playerId: string, delta: number) => {
+    const player = input.players.find(p => p.id === playerId);
+    moraleByPlayer[playerId] = (moraleByPlayer[playerId] ?? 0) + byPersonality(delta, player?.personality);
+  };
+
   chats = {
     ...chats,
     promises: chats.promises.map(promise => {
       if (promise.status !== 'open') return promise;
       const status = resolvePromise(promise, input.matches, input.players);
       if (status === 'open') return promise;
-      if (promise.kind === 'minutes') {
+      if (promise.kind !== 'wins') {
         const id = promise.threadId.replace('player:', '');
-        if (status === 'kept') moraleByPlayer[id] = (moraleByPlayer[id] ?? 0) + 5;
-        if (status === 'broken') moraleByPlayer[id] = (moraleByPlayer[id] ?? 0) - 9;
+        if (status === 'kept') moveMorale(id, 5);
+        if (status === 'broken') moveMorale(id, -9);
       } else {
         if (status === 'kept') boardDelta += 5;
         if (status === 'broken') boardDelta -= 8;
@@ -224,20 +367,59 @@ export function tickChats(input: {
     if (promise.status === 'broken') notify(promise.threadId, 'Promessa não cumprida. A relação sentiu.', 'system');
   }
 
+  // Pedidos sem resposta perdem a validade
+  chats = {
+    ...chats,
+    demands: (chats.demands ?? []).map(demand => {
+      if (demand.status !== 'open') return demand;
+      const player = input.players.find(p => p.id === demand.playerId);
+      const gone = !player || player.status === 'Aposentado' || player.status === 'Emprestado';
+      if (gone) return { ...demand, status: 'expired' as const };
+      if (dayNumber(input.today) - dayNumber(demand.createdAt) < DEMAND_DAYS) return demand;
+      moveMorale(demand.playerId, -6);
+      return { ...demand, status: 'expired' as const };
+    }),
+  };
+  for (const demand of chats.demands ?? []) {
+    const before = input.chats?.demands?.find(d => d.id === demand.id);
+    if (before?.status === 'open' && demand.status === 'expired' && moraleByPlayer[demand.playerId]) {
+      notify(playerThread(demand.playerId), 'O pedido ficou sem resposta. A relação sentiu.', 'system');
+    }
+  }
+
   // Alguém puxa assunto (no máximo 3 conversas esperando resposta)
   const completed = input.matches.filter(m => m.status === 'completed').length;
   if (chats.unread.length < 3 && Math.random() < 0.2) {
-    const candidates = input.players.flatMap(player => {
-      if (player.status === 'Aposentado' || player.status === 'Emprestado') return [];
+    const squad = input.players.filter(p => p.status !== 'Aposentado' && p.status !== 'Emprestado');
+    const average = (value: (p: Player) => number) =>
+      squad.reduce((sum, p) => sum + value(p), 0) / Math.max(1, squad.length);
+    const ctx: SquadContext = {
+      completed,
+      averageOverall: average(p => p.overall),
+      averageSalary: average(p => p.salary ?? 0),
+      season: input.season,
+      demands: chats.demands ?? [],
+    };
+    const candidates = squad.flatMap(player => {
       const last = chats.lastInitiative[player.id];
       if (last && dayNumber(input.today) - dayNumber(last) < 14) return [];
-      const reason = initiativeReason(player, completed);
-      return reason ? [{ player, reason }] : [];
+      const reason: Reason | null = moneyReason(player, ctx) ?? initiativeReason(player, completed);
+      return reason ? [{ player, reason, weight: temperOf(player.personality).initiative }] : [];
     });
     if (candidates.length) {
-      const { player, reason } = candidates[Math.floor(Math.random() * candidates.length)];
-      const lines = OPENERS[reason];
-      notify(playerThread(player.id), lines[Math.floor(Math.random() * lines.length)], 'them');
+      // Quem é mais expansivo aparece mais; dinheiro na mesa passa na frente
+      const urgent = candidates.filter(c => c.reason === 'raise' || c.reason === 'offer');
+      const pool = urgent.length ? urgent : candidates;
+      let ticket = Math.random() * pool.reduce((sum, c) => sum + c.weight, 0);
+      const { player, reason } = pool.find(c => (ticket -= c.weight) <= 0) ?? pool[0];
+      if (reason === 'raise' || reason === 'offer') {
+        const demand = newDemand(player, reason, input.today, input.season, input.matches);
+        chats = { ...chats, demands: [...(chats.demands ?? []), demand].slice(-30) };
+        notify(playerThread(player.id), demandOpener(demand, player.salary ?? 0), 'them');
+      } else {
+        const lines = OPENERS[reason];
+        notify(playerThread(player.id), lines[Math.floor(Math.random() * lines.length)], 'them');
+      }
       chats = { ...chats, lastInitiative: { ...chats.lastInitiative, [player.id]: input.today } };
     }
   }
